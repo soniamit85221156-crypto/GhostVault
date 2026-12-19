@@ -1,9 +1,12 @@
-name: Build GhostVault APK
+name: Build GhostVault Release APK
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,12 +27,50 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+      - name: Prepare Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > app/release-key.jks
+          else
+            keytool -genkeypair -v \
+              -keystore app/release-key.jks \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              -dname "CN=GhostVault, OU=Mobile, O=GhostVault, C=IN"
+            base64 -w 0 app/release-key.jks > keystore_base64.txt
+          fi
 
-      - name: Upload APK
+      - name: Build Signed Release APK
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease
+
+      - name: Upload Keystore Backup (First Time Only)
+        if: ${{ hashFiles('keystore_base64.txt') != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: GhostVault-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: SAVE-THIS-KEYSTORE
+          path: keystore_base64.txt
+          retention-days: 1
+
+      - name: Rename Release APK
+        run: cp app/build/outputs/apk/release/app-release.apk GhostVault-v1.0.apk
+
+      - name: Publish Direct APK to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-build-${{ github.run_number }}
+          name: GhostVault v1.0 (Build ${{ github.run_number }})
+          files: GhostVault-v1.0.apk
           
