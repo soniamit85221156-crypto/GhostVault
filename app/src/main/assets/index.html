@@ -1,1 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=overlays-content" />
+  <title>GhostVault</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            },
+            colors: {
+              pitch: '#000000',
+              surface: '#0E0F12',
+              surfaceElevated: '#14161A',
+              neonGreen: '#00E676',
+              lightEmerald: '#4ADE80',
+              freshEmerald: '#22C55E',
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #000000;
+      color: #FFFFFF;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      height: 100%;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
 
+    /* Smooth Keyframe Animations */
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0.85; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideUpSheet {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes iconPop {
+      0% { transform: scale(0.84); }
+      55% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    .animate-slide-right {
+      animation: slideInRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-slide-up {
+      animation: slideUpSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    .animate-icon-pop {
+      animation: iconPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Branded Filter Chips */
+    .chip-label {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+    }
+    .brand-chip {
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .brand-chip-inactive {
+      opacity: 0.80;
+      transform: translateY(0);
+    }
+    .brand-chip-inactive:hover {
+      opacity: 0.94;
+    }
+    .brand-chip-active {
+      opacity: 1;
+      transform: translateY(-1.5px);
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.88), 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Chip Gradients */
+    .bg-chip-all-inactive {
+      background: #14161A;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #E5E7EB;
+    }
+    .bg-chip-all-active {
+      background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 100%);
+      border: 1px solid #FFFFFF;
+      color: #09090B;
+      box-shadow: 0 4px 16px rgba(255, 255, 255, 0.25);
+    }
+    .bg-chip-wa {
+      background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+      color: #FFFFFF;
+    }
+    .bg-chip-ig {
+      background: linear-gradient(135deg, #F58529 0%, #DD2A7B 42%, #8134AF 74%, #515BD4 100%);
+      color: #FFFFFF;
+    }
+    .bg-chip-tg {
+      background: linear-gradient(135deg, #2AABEE 0%, #229ED9 100%);
+      color: #FFFFFF;
+    }
+    .bg-chip-fb {
+      background: linear-gradient(135deg, #1877F2 0%, #0D47A1 100%);
+      color: #FFFFFF;
+    }
+
+    /* Dynamic Floating Bottom Dock Active States */
+    .dock-tab-ghost-active {
+      background: linear-gradient(180deg, rgba(0, 230, 118, 0.20) 0%, rgba(0, 230, 118, 0.08) 100%);
+      border: 1px solid rgba(0, 230, 118, 0.50);
+      box-shadow: 0 6px 20px rgba(0, 230, 118, 0.18), inset 0 1px 0 rgba(0, 230, 118, 0.45);
+    }
+    .dock-tab-direct-active {
+      background: linear-gradient(180deg, rgba(74, 222, 128, 0.22) 0%, rgba(34, 197, 94, 0.09) 100%);
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.20), inset 0 1px 0 rgba(74, 222, 128, 0.50);
+    }
+    .dock-tab-inactive {
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    /* KEYBOARD FIX: Lock dock out of sight when virtual keyboard is open */
+    #floating-dock {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+      will-change: transform, opacity;
+    }
+    #floating-dock.dock-hidden-kb {
+      transform: translateY(180%) !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #floating-dock.dock-hidden-kb nav {
+      pointer-events: none !important;
+    }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center md:p-6 bg-[#000000] selection:bg-[#00E676]/30 selection:text-white">
+
+  <!-- Full-bleed on Android/Mobile, Realistic Smartphone Frame on Desktop -->
+  <div id="phone-frame" class="relative w-full h-[100dvh] md:w-[404px] md:max-w-[430px] md:h-[836px] md:max-h-[93vh] bg-[#000000] md:rounded-[46px] md:border-[8px] md:border-[#1A1C22] md:shadow-[0_30px_100px_rgba(0,0,0,0.98),0_0_0_1px_rgba(255,255,255,0.08)] flex flex-col overflow-hidden">
+
+    <!-- Android Status Bar (Visible on Desktop Frame only) -->
+    <div class="hidden md:flex items-center justify-between px-6 pt-3 pb-1.5 bg-[#000000] text-[11px] font-semibold text-white/90 select-none shrink-0 z-30">
+      <span id="status-clock">9:05</span>
+      <div class="w-3 h-3 rounded-full bg-[#121318] border border-white/10"></div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-[10px] font-semibold tracking-tight text-white/85">5G</span>
+        <svg class="w-3.5 h-3.5 text-white/90" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2L2 22z"/></svg>
+        <div class="w-5 h-2.5 border border-white/60 rounded-[3px] p-[1px] flex items-center">
+          <div class="w-3.5 h-full bg-[#00E676] rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Snackbar Toast -->
+    <div id="snackbar" class="hidden absolute bottom-24 left-4 right-4 z-50 bg-[#14161A] border border-white/12 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between animate-fade">
+      <span id="snackbar-text">Done</span>
+      <svg class="w-4 h-4 text-[#00E676] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+    </div>
+
+    <!-- ==================== 1. FIRST-LAUNCH 1-TAP PERMISSION SCREEN ==================== -->
+    <section id="onboarding-overlay" class="absolute inset-0 z-40 bg-[#000000] flex flex-col justify-between p-6 pt-12 md:pt-14 overflow-y-auto no-scrollbar animate-fade">
+      <div class="space-y-6 my-auto">
+        <!-- Brand Emblem & Heading -->
+        <div class="text-center space-y-3.5">
+          <div class="w-16 h-16 mx-auto rounded-[22px] bg-[#0E0F12] border border-[#00E676]/35 flex items-center justify-center shadow-[0_0_36px_rgba(0,230,118,0.24)]">
+            <svg class="w-8 h-8 text-[#00E676]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-[22px] font-extrabold tracking-tight text-white">Enable Notification Access</h1>
+            <p class="text-xs text-[#9CA3AF] mt-2 leading-relaxed px-2">
+              Allow 1 Android notification permission to automatically capture deleted &amp; unseen messages from all 4 apps.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4 Auto-Supported App Icons Row -->
+        <div class="bg-[#0E0F12] border border-white/[0.07] rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-around">
+            <!-- WhatsApp -->
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="w-11 h-11 rounded-full border-2 border-white/90 bg-[#25D366] flex items-center justify-center shadow-md">
+                <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+                </svg>
+              </span>
+              <span class="text-[10.5px] font-medium text-[#D1D5DB]">WhatsApp</span>
+            </div>
+            <!-- Instagram -->
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="w-11 h-11 rounded-[12px] border-2 border-white/90 flex items-center justify-center shadow-md" style="background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);">
+                <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="5"/>
+                  <circle cx="12" cy="12" r="4"/>
+                  <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+              <span class="text-[10.5px] font-medium text-[#D1D5DB]">Instagram</span>
+            </div>
+            <!-- Telegram -->
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="w-11 h-11 rounded-full border-2 border-white/90 bg-[#2AABEE] flex items-center justify-center shadow-md">
+                <svg class="w-5 h-5 text-white -ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21.426 3.574a1.25 1.25 0 0 0-1.318-.22L2.88 10.178a1.15 1.15 0 0 0 .08 2.164l4.41 1.43 1.72 5.38a1 1 0 0 0 1.678.38l2.52-2.6 4.49 3.31a1.25 1.25 0 0 0 1.96-.75l2.89-14.69a1.25 1.25 0 0 0-.202-1.228zM9.72 14.37l-.76 3.12-.97-3.04 9.21-7.03-7.48 6.95z"/>
+                </svg>
+              </span>
+              <span class="text-[10.5px] font-medium text-[#D1D5DB]">Telegram</span>
+            </div>
+            <!-- Facebook -->
+            <div class="flex flex-col items-center gap-1.5">
+              <span class="w-11 h-11 rounded-full border-2 border-white/90 bg-[#1877F2] flex items-center justify-center shadow-md">
+                <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/>
+                </svg>
+              </span>
+              <span class="text-[10.5px] font-medium text-[#D1D5DB]">Facebook</span>
+            </div>
+          </div>
+          <p class="text-center text-[11px] text-[#7A7F87] pt-1 border-t border-white/[0.06]">
+            No separate login required • Private &amp; Saved on Device
+          </p>
+        </div>
+      </div>
+
+      <!-- 1-Tap Onboarding Actions -->
+      <div class="pt-6 space-y-2.5">
+        <button onclick="completeOnboarding(true)" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#00C853] to-[#00E676] hover:brightness-110 active:scale-[0.98] text-black font-extrabold text-sm shadow-[0_8px_28px_rgba(0,230,118,0.38)] transition cursor-pointer">
+          Allow Notification Access
+        </button>
+        <button onclick="completeOnboarding(false)" class="w-full py-2.5 rounded-xl text-xs font-semibold text-[#9CA3AF] hover:text-white transition cursor-pointer">
+          Skip for Now
+        </button>
+      </div>
+    </section>
+
+    <!-- Offline Indicator Banner (subtle) -->
+    <div id="offline-banner" class="hidden px-4 py-1.5 bg-[#7F1D1D] text-[#FEE2E2] text-[11px] font-semibold text-center shrink-0 z-30">
+      Offline — showing locally saved chats
+    </div>
+
+    <!-- ==================== 2. TOP HEADER (BOTH TABS) ==================== -->
+    <header id="main-header" class="px-4 pt-3.5 pb-3 bg-[#000000] flex items-center justify-between shrink-0 z-20">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Dynamic Header Icon Badge -->
+        <div id="header-icon-badge" class="w-10 h-10 rounded-2xl bg-[#0E0F12] border border-[#00E676]/35 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(0,230,118,0.22)] transition-all duration-200">
+          <!-- Ghost Crossed-Eye Icon (Tab 1) -->
+          <svg id="header-svg-ghost" class="w-5 h-5 text-[#00E676]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+          </svg>
+          <!-- Direct Chat Rounded Speech Bubble Icon (Tab 2) -->
+          <svg id="header-svg-direct" class="hidden w-5 h-5 text-[#4ADE80]" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            <line x1="9" y1="10" x2="15" y2="10"/>
+            <line x1="9" y1="14" x2="13" y2="14"/>
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <h1 id="header-title" class="text-[20px] font-extrabold tracking-tight text-white leading-tight truncate">Ghost Chats</h1>
+          <p id="header-tagline" class="text-[11px] font-medium text-[#7A7F87] leading-tight mt-0.5 truncate">Deleted &amp; Unseen Vault</p>
+        </div>
+      </div>
+
+      <!-- Top-Right: Circular Settings Gear Button + Live Status Dot -->
+      <button onclick="openSettingsSheet()" aria-label="Settings" class="relative w-10 h-10 rounded-full bg-[#0E0F12] hover:bg-[#14161A] border border-white/[0.08] flex items-center justify-center text-[#E5E7EB] hover:text-white transition cursor-pointer shrink-0">
+        <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span id="gear-status-dot" class="w-2.5 h-2.5 rounded-full bg-[#00E676] border-2 border-[#000000] shadow-[0_0_8px_#00E676] absolute top-0 right-0 transition-colors duration-200"></span>
+      </button>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 overflow-hidden relative bg-[#000000]">
+
+      <!-- ==================== 3. GHOST CHATS TAB (TAB 1) ==================== -->
+      <section id="tab-ghost" class="h-full flex flex-col">
+
+        <!-- 5 App Filter Chips -->
+        <div class="px-4 pb-3 shrink-0">
+          <div id="filter-chips-row" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+
+            <!-- ALL -->
+            <button data-app="All" onclick="setAppFilter('All')" class="brand-chip bg-chip-all-active px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/>
+                <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/>
+                <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/>
+                <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>
+              </svg>
+              <span>All</span>
+            </button>
+
+            <!-- WHATSAPP -->
+            <button data-app="WhatsApp" onclick="setAppFilter('WhatsApp')" class="brand-chip brand-chip-inactive bg-chip-wa px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
+              <span class="w-[22px] h-[22px] rounded-full border-[1.8px] border-white bg-[#25D366] flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-[13px] h-[13px] text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+                </svg>
+              </span>
+              <span class="chip-label pr-0.5">WhatsApp</span>
+            </button>
+
+            <!-- INSTAGRAM -->
+            <button data-app="Instagram" onclick="setAppFilter('Instagram')" class="brand-chip brand-chip-inactive bg-chip-ig px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
+              <span class="w-[22px] h-[22px] rounded-[6px] border-[1.8px] border-white flex items-center justify-center shrink-0 shadow-sm overflow-hidden" style="background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);">
+                <svg class="w-[13px] h-[13px] text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="5"/>
+                  <circle cx="12" cy="12" r="4"/>
+                  <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+              <span class="chip-label pr-0.5">Instagram</span>
+            </button>
+
+            <!-- TELEGRAM -->
+            <button data-app="Telegram" onclick="setAppFilter('Telegram')" class="brand-chip brand-chip-inactive bg-chip-tg px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
+              <span class="w-[22px] h-[22px] rounded-full border-[1.8px] border-white bg-[#2AABEE] flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-[12px] h-[12px] text-white -ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21.426 3.574a1.25 1.25 0 0 0-1.318-.22L2.88 10.178a1.15 1.15 0 0 0 .08 2.164l4.41 1.43 1.72 5.38a1 1 0 0 0 1.678.38l2.52-2.6 4.49 3.31a1.25 1.25 0 0 0 1.96-.75l2.89-14.69a1.25 1.25 0 0 0-.202-1.228zM9.72 14.37l-.76 3.12-.97-3.04 9.21-7.03-7.48 6.95z"/>
+                </svg>
+              </span>
+              <span class="chip-label pr-0.5">Telegram</span>
+            </button>
+
+            <!-- FACEBOOK -->
+            <button data-app="Facebook" onclick="setAppFilter('Facebook')" class="brand-chip brand-chip-inactive bg-chip-fb px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
+              <span class="w-[22px] h-[22px] rounded-full border-[1.8px] border-white bg-[#1877F2] flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-[13px] h-[13px] text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/>
+                </svg>
+              </span>
+              <span class="chip-label pr-0.5">Facebook</span>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- Smart Context-Aware Search Bar -->
+        <div class="px-4 pb-3 shrink-0">
+          <div class="relative flex items-center">
+            <svg class="w-4 h-4 text-[#7A7F87] absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7.5"/><path stroke-linecap="round" d="m20 20-3.8-3.8"/>
+            </svg>
+            <input id="chat-search" type="text" placeholder="Search all chats..." oninput="renderChatList()" class="w-full bg-[#0E0F12] border border-white/[0.06] focus:border-[#00E676]/50 rounded-2xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-[#7A7F87] outline-none transition" />
+            <button id="search-clear" onclick="clearSearch()" aria-label="Clear search" class="hidden absolute right-2.5 w-6 h-6 rounded-full hover:bg-white/10 flex items-center justify-center text-[#9CA3AF] hover:text-white cursor-pointer transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Date-Grouped Chat List -->
+        <div id="chat-list-container" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-[120px]"></div>
+      </section>
+
+      <!-- ==================== 4. CHAT DETAIL VIEW ==================== -->
+      <section id="conversation-view" class="hidden absolute inset-0 z-30 bg-[#000000] flex flex-col animate-slide-right">
+        <div class="px-3 py-3 bg-[#000000] border-b border-white/[0.06] flex items-center gap-2.5 shrink-0">
+          <button onclick="closeConversation()" aria-label="Back" class="w-9 h-9 rounded-full hover:bg-[#14161A] flex items-center justify-center text-white transition cursor-pointer shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+
+          <div id="conv-avatar" class="w-9 h-9 rounded-full bg-[#14161A] border border-white/10 flex items-center justify-center text-xs font-bold text-white shrink-0 relative"></div>
+
+          <div class="flex-1 min-w-0">
+            <h2 id="conv-name" class="text-[14.5px] font-bold text-white truncate leading-tight"></h2>
+            <p id="conv-app-badge" class="text-[11px] font-medium text-[#9CA3AF] truncate mt-0.5"></p>
+          </div>
+
+          <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#00E676]/12 border border-[#00E676]/30 text-[10.5px] font-semibold text-[#00E676]">
+            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M3 3l18 18"/>
+            </svg>
+            <span>Unseen</span>
+          </span>
+        </div>
+
+        <div id="conv-messages" class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-3"></div>
+
+        <div class="px-4 py-3 bg-[#0E0F12] border-t border-white/[0.06] text-center shrink-0">
+          <p class="text-[11.5px] font-medium text-[#7A7F87] whitespace-nowrap truncate">Ghost Mode • No Blue Tick sent</p>
+        </div>
+      </section>
+
+      <!-- ==================== 5. DIRECT CHAT TAB ==================== -->
+      <section id="tab-direct" class="hidden h-full overflow-y-auto no-scrollbar px-4 pb-[120px] pt-1 space-y-5 animate-fade">
+
+        <div class="bg-[#0E0F12] border border-white/[0.06] rounded-3xl p-4 space-y-4">
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="direct-phone" class="text-[11.5px] font-semibold text-[#9CA3AF]">Phone Number</label>
+              <button onclick="pasteNumber()" class="px-2.5 py-1 rounded-lg bg-[#4ADE80]/12 hover:bg-[#4ADE80]/22 border border-[#4ADE80]/35 text-[#4ADE80] text-[11px] font-semibold transition cursor-pointer inline-flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <span>Paste</span>
+              </button>
+            </div>
+
+            <div class="flex items-center bg-[#000000] border border-white/[0.08] focus-within:border-[#4ADE80] rounded-2xl overflow-hidden transition">
+              <div class="relative flex items-center border-r border-white/[0.08] bg-[#14161A] shrink-0">
+                <select id="direct-code" class="bg-transparent text-white text-sm font-bold pl-3 pr-6 py-3.5 outline-none cursor-pointer">
+                  <option value="91" selected class="bg-[#14161A] text-white">+91</option>
+                  <option value="1" class="bg-[#14161A] text-white">+1</option>
+                  <option value="44" class="bg-[#14161A] text-white">+44</option>
+                  <option value="971" class="bg-[#14161A] text-white">+971</option>
+                  <option value="92" class="bg-[#14161A] text-white">+92</option>
+                  <option value="880" class="bg-[#14161A] text-white">+880</option>
+                  <option value="977" class="bg-[#14161A] text-white">+977</option>
+                </select>
+                <svg class="w-3.5 h-3.5 text-[#9CA3AF] absolute right-1.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+              </div>
+
+              <input id="direct-phone" type="tel" inputmode="numeric" maxlength="15" placeholder="Enter phone number" oninput="this.value = this.value.replace(/[^0-9]/g, ''); hideDirectError();" class="flex-1 min-w-0 bg-transparent px-3.5 py-3.5 text-[14.5px] font-semibold text-white placeholder-[#5A5F6A] outline-none tracking-wide" />
+            </div>
+            <p id="direct-error" class="hidden text-[11px] text-[#FF453A] font-medium pl-1">Please enter a valid phone number (7–15 digits).</p>
+          </div>
+
+          <div class="space-y-2">
+            <label for="direct-msg" class="text-[11.5px] font-semibold text-[#9CA3AF]">Message (Optional)</label>
+            <textarea id="direct-msg" rows="2" placeholder="Write a message..." class="w-full bg-[#000000] border border-white/[0.08] focus:border-[#4ADE80] rounded-2xl p-3 text-xs text-white placeholder-[#5A5F6A] outline-none resize-none transition"></textarea>
+
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <button onclick="insertQuickMessage('Hi')" class="px-3 py-1.5 rounded-full bg-[#14161A] hover:bg-[#1E2128] border border-white/[0.08] text-[11px] font-medium text-[#D1D5DB] hover:text-white transition cursor-pointer">Hi</button>
+              <button onclick="insertQuickMessage('Call me')" class="px-3 py-1.5 rounded-full bg-[#14161A] hover:bg-[#1E2128] border border-white/[0.08] text-[11px] font-medium text-[#D1D5DB] hover:text-white transition cursor-pointer">Call me</button>
+              <button onclick="insertQuickMessage('Please share your location')" class="px-3 py-1.5 rounded-full bg-[#4ADE80]/12 hover:bg-[#4ADE80]/22 border border-[#4ADE80]/35 text-[11px] font-semibold text-[#4ADE80] transition cursor-pointer">Ask Location</button>
+              <button onclick="insertQuickMessage('On my way')" class="px-3 py-1.5 rounded-full bg-[#14161A] hover:bg-[#1E2128] border border-white/[0.08] text-[11px] font-medium text-[#D1D5DB] hover:text-white transition cursor-pointer">On my way</button>
+            </div>
+          </div>
+
+          <button onclick="openDirectWhatsApp()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#22C55E] to-[#4ADE80] hover:brightness-110 active:scale-[0.98] text-[#031B0E] font-extrabold text-sm shadow-[0_8px_24px_rgba(34,197,94,0.34)] transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              <line x1="9" y1="10" x2="15" y2="10"/>
+              <line x1="9" y1="14" x2="13" y2="14"/>
+            </svg>
+            <span>Open WhatsApp Chat</span>
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-medium text-[#7A7F87]">Recent Numbers</h3>
+            <button id="clear-recent-btn" onclick="clearRecentNumbers()" class="hidden text-[11px] font-semibold text-[#FF453A] hover:opacity-80 transition cursor-pointer">Clear</button>
+          </div>
+          <div id="recent-numbers-list"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== 6. FLOATING BOTTOM DOCK ==================== -->
+    <div id="floating-dock" class="absolute bottom-4 md:bottom-5 left-4 right-4 z-20 pointer-events-none">
+      <nav class="pointer-events-auto bg-[#0E0F12]/92 backdrop-blur-xl border border-white/12 rounded-[26px] p-1.5 shadow-[0_14px_42px_rgba(0,0,0,0.9)] grid grid-cols-2 gap-1.5">
+
+        <!-- Ghost Chats Tab -->
+        <button id="dock-btn-ghost" onclick="switchTab('ghost')" class="relative dock-tab-ghost-active py-2.5 px-3 rounded-[20px] flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer overflow-hidden">
+          <span id="dock-line-ghost" class="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2.5px] rounded-full bg-[#00E676] shadow-[0_0_10px_#00E676] transition-opacity duration-200"></span>
+          <svg id="dock-icon-ghost" class="w-[18px] h-[18px] text-[#00E676] shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+          </svg>
+          <span id="dock-label-ghost" class="text-xs font-bold text-white tracking-tight">Ghost Chats</span>
+        </button>
+
+        <!-- Direct Chat Tab -->
+        <button id="dock-btn-direct" onclick="switchTab('direct')" class="relative dock-tab-inactive py-2.5 px-3 rounded-[20px] flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer overflow-hidden">
+          <span id="dock-line-direct" class="opacity-0 absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2.5px] rounded-full bg-[#4ADE80] shadow-[0_0_10px_#4ADE80] transition-opacity duration-200"></span>
+          <svg id="dock-icon-direct" class="w-[18px] h-[18px] text-[#D4D4D8] shrink-0 transition-colors" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            <line x1="9" y1="10" x2="15" y2="10"/>
+            <line x1="9" y1="14" x2="13" y2="14"/>
+          </svg>
+          <span id="dock-label-direct" class="text-xs font-semibold text-[#D4D4D8] tracking-tight">Direct Chat</span>
+        </button>
+
+      </nav>
+    </div>
+
+    <!-- ==================== SETTINGS BOTTOM SHEET ==================== -->
+    <div id="settings-sheet-backdrop" onclick="closeSettingsSheet()" class="hidden absolute inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end animate-fade">
+      <div onclick="event.stopPropagation()" class="w-full bg-[#0E0F12] border-t border-white/10 rounded-t-[28px] p-5 pb-7 max-h-[88%] overflow-y-auto no-scrollbar space-y-4 animate-slide-up">
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto -mt-1"></div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Settings</h2>
+            <p class="text-[11px] text-[#7A7F87] mt-0.5">Permissions &amp; auto-capture</p>
+          </div>
+          <button onclick="closeSettingsSheet()" aria-label="Close Settings" class="w-8 h-8 rounded-full bg-[#14161A] border border-white/10 flex items-center justify-center text-[#9CA3AF] hover:text-white cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="bg-[#14161A] border border-[#00E676]/25 rounded-2xl p-3.5 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-[#00E676]/12 flex items-center justify-center text-[#00E676] shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-white">Private • Saved on Device</p>
+            <p class="text-[11px] text-[#9CA3AF] mt-0.5">Your recovered chats stay strictly on your phone.</p>
+          </div>
+        </div>
+
+        <div class="bg-[#14161A] border border-white/[0.06] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-white">Notification Access</p>
+            <p id="master-access-status" class="text-[11px] font-semibold text-[#00E676] mt-0.5">Active</p>
+          </div>
+          <button id="master-access-toggle" onclick="toggleMasterAccess()" aria-label="Toggle Notification Access" class="w-12 h-7 rounded-full bg-[#00E676] p-1 flex items-center justify-end transition-colors cursor-pointer">
+            <span class="w-5 h-5 rounded-full bg-black shadow"></span>
+          </button>
+        </div>
+
+        <div class="bg-[#14161A] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
+          <div>
+            <h3 class="text-xs font-bold text-white">Auto-Capture Apps</h3>
+            <p class="text-[11px] text-[#9CA3AF] mt-0.5 leading-relaxed">One Notification Access captures all selected apps automatically.</p>
+          </div>
+          <div class="space-y-2.5 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#E5E7EB]">WhatsApp</span>
+              <button id="sw-WhatsApp" onclick="toggleAppSwitch('WhatsApp')" class="w-10 h-6 rounded-full bg-[#00E676] p-0.5 flex items-center justify-end transition-colors cursor-pointer"><span class="w-5 h-5 rounded-full bg-black shadow"></span></button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#E5E7EB]">Instagram</span>
+              <button id="sw-Instagram" onclick="toggleAppSwitch('Instagram')" class="w-10 h-6 rounded-full bg-[#00E676] p-0.5 flex items-center justify-end transition-colors cursor-pointer"><span class="w-5 h-5 rounded-full bg-black shadow"></span></button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#E5E7EB]">Telegram</span>
+              <button id="sw-Telegram" onclick="toggleAppSwitch('Telegram')" class="w-10 h-6 rounded-full bg-[#00E676] p-0.5 flex items-center justify-end transition-colors cursor-pointer"><span class="w-5 h-5 rounded-full bg-black shadow"></span></button>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#E5E7EB]">Facebook</span>
+              <button id="sw-Facebook" onclick="toggleAppSwitch('Facebook')" class="w-10 h-6 rounded-full bg-[#00E676] p-0.5 flex items-center justify-end transition-colors cursor-pointer"><span class="w-5 h-5 rounded-full bg-black shadow"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[#14161A] border border-white/[0.06] rounded-2xl overflow-hidden">
+          <button onclick="toggleBackupGuide()" class="w-full px-3.5 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-white/[0.02] transition">
+            <div>
+              <p class="text-xs font-bold text-white">Android 13+ Restricted Settings Help</p>
+              <p class="text-[10.5px] text-[#7A7F87] mt-0.5">If notification toggle is locked on APK install</p>
+            </div>
+            <svg id="backup-guide-chevron" class="w-4 h-4 text-[#9CA3AF] transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="backup-guide-body" class="hidden px-3.5 pb-3.5 pt-1 space-y-2 border-t border-white/[0.06] text-[11px] text-[#9CA3AF] leading-relaxed">
+            <p><span class="text-white font-semibold">1.</span> Open <span class="text-white">App Info</span> → Tap top-right <span class="text-white">3 Dots (⋮)</span> → Tap <span class="text-[#00E676] font-medium">Allow Restricted Settings</span>.</p>
+            <p><span class="text-white font-semibold">2.</span> Return to <span class="text-white">Notification Access</span> and switch <span class="text-[#00E676] font-medium">ON GhostVault</span>.</p>
+          </div>
+        </div>
+
+        <!-- Subtle Clear Saved Chats Action (active in APK mode) -->
+        <button id="clear-chats-btn" onclick="clearAllChats()" class="w-full py-3 rounded-2xl bg-[#1F1215] hover:bg-[#2A161A] border border-red-500/30 text-red-400 text-xs font-bold transition cursor-pointer">
+          Clear All Saved Chats
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== APP STATE & NATIVE BRIDGE LOGIC ==================== -->
+  <script>
+    const bridge = window.AndroidBridge || null;
+    const isNative = !!bridge;
+
+    // Core App State
+    let notificationAccess = true;
+    let skippedOnboarding = false;
+    let activeTab = 'ghost';
+    let selectedApp = 'All';
+    let activeConversationId = null;
+    let recentNumbers = [];
+
+    const appCaptureEnabled = {
+      WhatsApp: true,
+      Instagram: true,
+      Telegram: true,
+      Facebook: true
+    };
+
+    const appKeyMap = {
+      WhatsApp: 'whatsapp',
+      Instagram: 'instagram',
+      Telegram: 'telegram',
+      Facebook: 'facebook'
+    };
+
+    const appDisplayMap = {
+      whatsapp: 'WhatsApp',
+      instagram: 'Instagram',
+      telegram: 'Telegram',
+      facebook: 'Facebook'
+    };
+
+    const appDotColors = {
+      WhatsApp: 'bg-[#25D366]',
+      Instagram: 'bg-[#DD2A7B]',
+      Telegram: 'bg-[#2AABEE]',
+      Facebook: 'bg-[#1877F2]'
+    };
+
+    const searchPlaceholders = {
+      All: 'Search all chats...',
+      WhatsApp: 'Search WhatsApp...',
+      Instagram: 'Search Instagram...',
+      Telegram: 'Search Telegram...',
+      Facebook: 'Search Facebook...'
+    };
+
+    // Sample preview chats (used ONLY when opened in a browser without AndroidBridge)
+    const previewChats = [
+      { id: 'c1', name: 'Rahul Sharma', initials: 'RS', app: 'WhatsApp', dateGroup: 'Today', unread: 2, messages: [
+        { text: 'Bhai kal office kitne baje nikalna hai?', time: '9:12 PM', deleted: false },
+        { text: 'Yaar woh client wali sheet galti se dusre group mein chali gayi 😭', time: '9:15 PM', deleted: true }
+      ]},
+      { id: 'c2', name: 'Priya Verma', initials: 'PV', app: 'Instagram', dateGroup: 'Today', unread: 1, messages: [
+        { text: 'Your new reel edit is super clean 🔥', time: '8:40 PM', deleted: false },
+        { text: 'Wait, are you free this Sunday for coffee?', time: '8:42 PM', deleted: true }
+      ]},
+      { id: 'c3', name: 'Vikram Patel', initials: 'VP', app: 'Facebook', dateGroup: 'Today', unread: 1, messages: [
+        { text: 'Bro check the marketplace listing I just shared.', time: '6:25 PM', deleted: false },
+        { text: 'Actually seller already sold it, ignore that link.', time: '6:28 PM', deleted: true }
+      ]},
+      { id: 'c4', name: 'Aman Tech', initials: 'AT', app: 'Telegram', dateGroup: 'Today', unread: 0, messages: [
+        { text: 'APK build pass ho gaya, Indus Appstore pe upload kar de.', time: '4:18 PM', deleted: false }
+      ]},
+      { id: 'c5', name: 'Sneha Gupta', initials: 'SG', app: 'WhatsApp', dateGroup: 'Yesterday', unread: 1, messages: [
+        { text: 'Ghar pahunch kar message kar dena.', time: '10:05 PM', deleted: false },
+        { text: 'Rehne do, maine bhaiya se pooch liya.', time: '10:08 PM', deleted: true }
+      ]},
+      { id: 'c6', name: 'Riya Malhotra', initials: 'RM', app: 'Instagram', dateGroup: 'Yesterday', unread: 0, messages: [
+        { text: 'Send me that Goa trip photo from your camera!', time: '7:22 PM', deleted: false }
+      ]},
+      { id: 'c7', name: 'Karan Mehta', initials: 'KM', app: 'Facebook', dateGroup: 'Yesterday', unread: 0, messages: [
+        { text: 'Happy belated birthday bhai! Party kab de raha hai?', time: '3:50 PM', deleted: false }
+      ]},
+      { id: 'c8', name: 'Dev Community', initials: 'DC', app: 'Telegram', dateGroup: 'Yesterday', unread: 3, messages: [
+        { text: 'Android 15 notification listener patch notes are live.', time: '1:15 PM', deleted: false },
+        { text: 'Link removed by admin.', time: '1:19 PM', deleted: true }
+      ]},
+      { id: 'c9', name: 'Ankit Yadav', initials: 'AY', app: 'WhatsApp', dateGroup: '16 Dec', unread: 0, messages: [
+        { text: 'Payment transfer kar diya hai, UPI check kar lena.', time: '6:40 PM', deleted: false }
+      ]},
+      { id: 'c10', name: 'Neha Singh', initials: 'NS', app: 'Facebook', dateGroup: '16 Dec', unread: 0, messages: [
+        { text: 'Tagged you in the college reunion album!', time: '2:10 PM', deleted: false }
+      ]},
+      { id: 'c11', name: 'Crypto Alerts', initials: 'CA', app: 'Telegram', dateGroup: '16 Dec', unread: 0, messages: [
+        { text: 'Weekly market digest PDF uploaded.', time: '11:30 AM', deleted: false }
+      ]}
+    ];
+
+    let chats = isNative ? [] : previewChats.slice();
+
+    // Helpers
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escapeQuotes(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+    function makeInitials(name) {
+      const parts = String(name || '?').trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name || '?').slice(0, 2).toUpperCase();
+    }
+    function formatTime(ts) {
+      if (!ts) return '';
+      return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    function getDateGroup(ts) {
+      if (!ts) return 'Today';
+      const d = new Date(ts);
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      if (dayStart === todayStart) return 'Today';
+      if (dayStart === todayStart - 86400000) return 'Yesterday';
+      return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+    }
+    function isDeletedText(text, flag) {
+      if (flag) return true;
+      const t = String(text || '').toLowerCase();
+      return t.includes('a message was deleted') || t.includes('this message was deleted') || t.includes('message was deleted') || t.includes('message deleted') || t.includes('you deleted this message') || t.includes('deleted a message') || t.includes('unsent a message');
+    }
+
+    // Live Clock (desktop frame)
+    function updateClock() {
+      const now = new Date();
+      const h = now.getHours() % 12 || 12;
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const el = document.getElementById('status-clock');
+      if (el) el.textContent = `${h}:${m}`;
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    // Snackbar Toast
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('snackbar');
+      document.getElementById('snackbar-text').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // ==================== KEYBOARD AUTO-HIDE FOR FLOATING DOCK ====================
+    const floatingDock = document.getElementById('floating-dock');
+    let baseViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    let isInputFocused = false;
+
+    function isEditable(el) {
+      return el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
+    }
+
+    function updateDockVisibility() {
+      if (!floatingDock) return;
+      if (activeConversationId) {
+        floatingDock.classList.add('hidden');
+        return;
+      }
+      const currentH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const kbOpenByViewport = (baseViewportHeight - currentH) > 120;
+      const shouldHide = isInputFocused || kbOpenByViewport;
+      floatingDock.classList.toggle('dock-hidden-kb', shouldHide);
+    }
+
+    document.addEventListener('focusin', (e) => {
+      if (isEditable(e.target)) {
+        isInputFocused = true;
+        updateDockVisibility();
+      }
+    });
+
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        isInputFocused = isEditable(document.activeElement);
+        updateDockVisibility();
+      }, 100);
+    });
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        const currentH = window.visualViewport.height;
+        if (currentH > baseViewportHeight) {
+          baseViewportHeight = currentH;
+        }
+        updateDockVisibility();
+      });
+    }
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        baseViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        updateDockVisibility();
+      }, 300);
+    });
+
+    // ==================== NATIVE DATA LOADING ====================
+    function loadNativeChats() {
+      if (!isNative || !bridge.getChats) {
+        renderChatList();
+        return;
+      }
+      try {
+        const raw = JSON.parse(bridge.getChats() || '[]');
+        chats = raw.map((c, idx) => {
+          const appKey = String(c.appKey || 'whatsapp').toLowerCase();
+          const appName = appDisplayMap[appKey] || 'WhatsApp';
+          const sender = c.sender || 'Unknown';
+          const lastMsgText = c.lastMessage || '';
+          const ts = c.timestamp || Date.now();
+          const del = isDeletedText(lastMsgText, !!c.isDeleted);
+          return {
+            id: `${appKey}__${sender}`,
+            appKey,
+            app: appName,
+            name: sender,
+            initials: makeInitials(sender),
+            dateGroup: getDateGroup(ts),
+            timestamp: ts,
+            unread: c.unreadCount || c.count || 0,
+            lastText: lastMsgText,
+            lastTime: formatTime(ts),
+            lastDeleted: del,
+            messages: [
+              { text: lastMsgText, time: formatTime(ts), deleted: del, timestamp: ts }
+            ]
+          };
+        });
+      } catch (e) {
+        chats = [];
+      }
+      renderChatList();
+    }
+
+    // ==================== ONBOARDING ====================
+    function completeOnboarding(enableAccess) {
+      if (isNative && enableAccess && bridge.openNotificationSettings) {
+        bridge.openNotificationSettings();
+        return;
+      }
+      if (!enableAccess) {
+        skippedOnboarding = true;
+      }
+      notificationAccess = enableAccess;
+      updateNotificationStatusUI();
+      document.getElementById('onboarding-overlay').classList.add('hidden');
+      showToast(enableAccess ? 'Notification Access Enabled' : 'Setup skipped — access paused');
+    }
+
+    function updateNotificationStatusUI() {
+      const dot = document.getElementById('gear-status-dot');
+      const statusText = document.getElementById('master-access-status');
+      const toggle = document.getElementById('master-access-toggle');
+
+      if (notificationAccess) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#00E676] border-2 border-[#000000] shadow-[0_0_8px_#00E676] absolute top-0 right-0 transition-colors duration-200';
+        statusText.textContent = 'Active';
+        statusText.className = 'text-[11px] font-semibold text-[#00E676] mt-0.5';
+        toggle.className = 'w-12 h-7 rounded-full bg-[#00E676] p-1 flex items-center justify-end transition-colors cursor-pointer';
+        toggle.innerHTML = '<span class="w-5 h-5 rounded-full bg-black shadow"></span>';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#FF453A] border-2 border-[#000000] shadow-[0_0_8px_#FF453A] absolute top-0 right-0 transition-colors duration-200';
+        statusText.textContent = 'Paused';
+        statusText.className = 'text-[11px] font-semibold text-[#FF453A] mt-0.5';
+        toggle.className = 'w-12 h-7 rounded-full bg-[#272A32] p-1 flex items-center justify-start transition-colors cursor-pointer';
+        toggle.innerHTML = '<span class="w-5 h-5 rounded-full bg-white shadow"></span>';
+      }
+    }
+
+    // ==================== FILTER CHIP SCROLL SYNC ====================
+    function scrollActiveChipIntoView() {
+      const activeChip = document.querySelector(`#filter-chips-row button[data-app="${selectedApp}"]`);
+      if (activeChip) {
+        requestAnimationFrame(() => {
+          activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        });
+      }
+    }
+
+    // ==================== TAB SWITCHING ====================
+    function switchTab(tab) {
+      activeTab = tab;
+      closeConversation(false);
+      if (document.activeElement && isEditable(document.activeElement)) {
+        document.activeElement.blur();
+      }
+
+      const tabGhost = document.getElementById('tab-ghost');
+      const tabDirect = document.getElementById('tab-direct');
+      const headerBadge = document.getElementById('header-icon-badge');
+      const svgGhost = document.getElementById('header-svg-ghost');
+      const svgDirect = document.getElementById('header-svg-direct');
+      const headerTitle = document.getElementById('header-title');
+      const headerTagline = document.getElementById('header-tagline');
+
+      const btnGhost = document.getElementById('dock-btn-ghost');
+      const btnDirect = document.getElementById('dock-btn-direct');
+      const lineGhost = document.getElementById('dock-line-ghost');
+      const lineDirect = document.getElementById('dock-line-direct');
+      const iconGhost = document.getElementById('dock-icon-ghost');
+      const iconDirect = document.getElementById('dock-icon-direct');
+      const labelGhost = document.getElementById('dock-label-ghost');
+      const labelDirect = document.getElementById('dock-label-direct');
+
+      if (tab === 'ghost') {
+        tabGhost.classList.remove('hidden');
+        tabDirect.classList.add('hidden');
+
+        headerBadge.className = 'w-10 h-10 rounded-2xl bg-[#0E0F12] border border-[#00E676]/35 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(0,230,118,0.22)] transition-all duration-200';
+        svgGhost.classList.remove('hidden');
+        svgDirect.classList.add('hidden');
+        headerTitle.textContent = 'Ghost Chats';
+        headerTagline.textContent = 'Deleted & Unseen Vault';
+
+        btnGhost.className = 'relative dock-tab-ghost-active py-2.5 px-3 rounded-[20px] flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer overflow-hidden';
+        btnDirect.className = 'relative dock-tab-inactive py-2.5 px-3 rounded-[20px] flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer overflow-hidden';
+        lineGhost.classList.remove('opacity-0');
+        lineDirect.classList.add('opacity-0');
+
+        iconGhost.className = 'w-[18px] h-[18px] text-[#00E676] shrink-0 animate-icon-pop';
+        labelGhost.className = 'text-xs font-bold text-white tracking-tight';
+
+        iconDirect.className = 'w-[18px] h-[18px] text-[#D4D4D8] shrink-0';
+        labelDirect.className = 'text-xs font-semibold text-[#D4D4D8] tracking-tight';
+
+        scrollActiveChipIntoView();
+        loadNativeChats();
+      } else {
+        tabGhost.classList.add('hidden');
+        tabDirect.classList.remove('hidden');
+
+        headerBadge.className = 'w-10 h-10 rounded-2xl bg-[#0E0F12] border border-[#4ADE80]/40 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(74,222,128,0.24)] transition-all duration-200';
+        svgGhost.classList.add('hidden');
+        svgDirect.classList.remove('hidden');
+        headerTitle.textContent = 'Direct Chat';
+        headerTagline.textContent = 'Chat Without Saving Number';
+
+        btnDirect.className = 'relative dock-tab-direct-active py-2.5 px-3 rounded-[20px] flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer overflow-hidden';
+        btnGhost.className = 'relative dock-tab-inactive py-2.5 px-3 rounded-[20px] flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer overflow-hidden';
+        lineDirect.classList.remove('opacity-0');
+        lineGhost.classList.add('opacity-0');
+
+        iconDirect.className = 'w-[18px] h-[18px] text-[#4ADE80] shrink-0 animate-icon-pop';
+        labelDirect.className = 'text-xs font-bold text-white tracking-tight';
+
+        iconGhost.className = 'w-[18px] h-[18px] text-[#D4D4D8] shrink-0';
+        labelGhost.className = 'text-xs font-semibold text-[#D4D4D8] tracking-tight';
+
+        loadRecentNumbers();
+        if (isNative && bridge.showInterstitial) {
+          try { bridge.showInterstitial(); } catch (e) {}
+        }
+      }
+      updateDockVisibility();
+    }
+
+    // ==================== APP FILTER CHIPS & SEARCH ====================
+    function setAppFilter(app) {
+      selectedApp = app;
+      const searchInput = document.getElementById('chat-search');
+      searchInput.placeholder = searchPlaceholders[app] || 'Search all chats...';
+
+      document.querySelectorAll('#filter-chips-row button').forEach(btn => {
+        const btnApp = btn.getAttribute('data-app');
+        const isSelected = btnApp === app;
+
+        if (btnApp === 'All') {
+          btn.className = `brand-chip ${isSelected ? 'bg-chip-all-active' : 'bg-chip-all-inactive'} px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer`;
+        } else {
+          const bgClass =
+            btnApp === 'WhatsApp' ? 'bg-chip-wa' :
+            btnApp === 'Instagram' ? 'bg-chip-ig' :
+            btnApp === 'Telegram' ? 'bg-chip-tg' : 'bg-chip-fb';
+          btn.className = `brand-chip ${isSelected ? 'brand-chip-active' : 'brand-chip-inactive'} ${bgClass} px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer`;
+        }
+      });
+
+      scrollActiveChipIntoView();
+      renderChatList();
+    }
+
+    function clearSearch() {
+      document.getElementById('chat-search').value = '';
+      renderChatList();
+    }
+
+    // ==================== DATE-GROUPED CHAT LIST ====================
+    function renderChatList() {
+      const container = document.getElementById('chat-list-container');
+      const query = (document.getElementById('chat-search').value || '').trim().toLowerCase();
+      document.getElementById('search-clear').classList.toggle('hidden', !query);
+
+      const filtered = chats.filter(c => {
+        const matchesApp = selectedApp === 'All' || c.app === selectedApp;
+        const matchesQuery = !query ||
+          c.name.toLowerCase().includes(query) ||
+          (c.lastText || '').toLowerCase().includes(query) ||
+          c.messages.some(m => (m.text || '').toLowerCase().includes(query));
+        return matchesApp && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-16 text-center px-6 animate-fade">
+            <div class="w-12 h-12 rounded-2xl bg-[#0E0F12] border border-white/[0.06] flex items-center justify-center mx-auto mb-3 text-[#7A7F87]">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path stroke-linecap="round" d="m20 20-3.8-3.8"/></svg>
+            </div>
+            <p class="text-xs font-semibold text-white">${chats.length === 0 && isNative ? 'No captured chats yet' : 'No matching chats'}</p>
+            <p class="text-[11px] text-[#7A7F87] mt-1">${chats.length === 0 && isNative ? 'New & deleted messages from WhatsApp, Instagram, Telegram & Facebook will appear here.' : 'Try a different name or switch app filter.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Preserve Today -> Yesterday -> older dates order
+      const groupsMap = new Map();
+      filtered.forEach(c => {
+        const g = c.dateGroup || 'Today';
+        if (!groupsMap.has(g)) groupsMap.set(g, []);
+        groupsMap.get(g).push(c);
+      });
+
+      const orderedKeys = Array.from(groupsMap.keys()).sort((a, b) => {
+        const rank = (k) => k === 'Today' ? 0 : k === 'Yesterday' ? 1 : 2;
+        return rank(a) - rank(b);
+      });
+
+      let html = '';
+      orderedKeys.forEach((group, idx) => {
+        const groupChats = groupsMap.get(group);
+        html += `<div class="${idx > 0 ? 'mt-4' : 'mt-0.5'} mb-2 px-1 text-[12px] font-medium text-[#7A7F87]">${escapeHtml(group)}</div>`;
+        html += `<div class="space-y-2.5">`;
+
+        groupChats.forEach(chat => {
+          const lastMsg = chat.messages[chat.messages.length - 1];
+          const text = lastMsg ? lastMsg.text : (chat.lastText || '');
+          const time = lastMsg ? lastMsg.time : (chat.lastTime || '');
+          const deleted = lastMsg ? lastMsg.deleted : !!chat.lastDeleted;
+          const dotColor = appDotColors[chat.app] || 'bg-[#25D366]';
+
+          const dateLabel = chat.dateGroup ? `${chat.dateGroup}, ` : '';
+          const preview = deleted
+            ? `<span class="inline-flex items-center gap-1.5 min-w-0 text-red-400/90">
+                 <span class="w-1.5 h-1.5 rounded-full bg-red-500/90 shrink-0 shadow-[0_0_6px_rgba(239,68,68,0.75)]"></span>
+                 <span class="truncate font-medium">A message was deleted • ${escapeHtml(dateLabel + time)}</span>
+               </span>`
+            : `<span class="truncate">${escapeHtml(text)}</span>`;
+
+          html += `
+            <div onclick="openConversation('${escapeQuotes(chat.id)}')" class="bg-[#0E0F12] hover:bg-[#14161A] active:scale-[0.99] border border-white/[0.06] rounded-2xl p-3 flex items-center gap-3 transition cursor-pointer">
+              <div class="w-11 h-11 rounded-full bg-[#14161A] border border-white/10 flex items-center justify-center text-xs font-bold text-white shrink-0 relative">
+                ${escapeHtml(chat.initials)}
+                <span class="w-2.5 h-2.5 rounded-full ${dotColor} border-2 border-[#0E0F12] absolute bottom-0 right-0"></span>
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-[13.5px] font-bold text-white truncate">${escapeHtml(chat.name)}</h3>
+                  <span class="text-[10.5px] text-[#7A7F87] shrink-0">${escapeHtml(time)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <p class="text-xs text-[#9CA3AF] truncate flex-1 flex items-center">${preview}</p>
+                  ${chat.unread > 0 ? `<span class="min-w-[18px] h-[18px] px-1.5 rounded-full bg-[#00E676] text-black text-[10px] font-extrabold flex items-center justify-center shrink-0">${chat.unread}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // ==================== GHOST CONVERSATION VIEW ====================
+    function openConversation(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat) return;
+      activeConversationId = chatId;
+      chat.unread = 0;
+      renderChatList();
+
+      let msgs = chat.messages || [];
+      if (isNative && bridge.getMessages) {
+        try {
+          const nativeMsgs = JSON.parse(bridge.getMessages(chat.appKey || appKeyMap[chat.app], chat.name) || '[]');
+          if (nativeMsgs.length > 0) {
+            msgs = nativeMsgs.map(m => ({
+              text: m.message || '',
+              time: formatTime(m.timestamp),
+              dateGroup: getDateGroup(m.timestamp),
+              deleted: isDeletedText(m.message, !!m.isDeleted)
+            }));
+          }
+        } catch (e) {}
+      }
+
+      const dotColor = appDotColors[chat.app] || 'bg-[#25D366]';
+      document.getElementById('conv-avatar').innerHTML = `${escapeHtml(chat.initials)}<span class="w-2.5 h-2.5 rounded-full ${dotColor} border-2 border-[#000000] absolute bottom-0 right-0"></span>`;
+      document.getElementById('conv-name').textContent = chat.name;
+      document.getElementById('conv-app-badge').textContent = `${chat.app} • ${chat.dateGroup}`;
+
+      const msgBox = document.getElementById('conv-messages');
+      msgBox.innerHTML = msgs.map(m => {
+        if (m.deleted) {
+          const pillDate = m.dateGroup || chat.dateGroup || '';
+          const pillStamp = pillDate ? `${pillDate}, ${m.time}` : m.time;
+          return `
+            <div class="flex justify-center my-2">
+              <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1A0E10] border border-red-500/30 shadow-[0_0_14px_rgba(239,68,68,0.16)] max-w-[92%]">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500/90 shrink-0 shadow-[0_0_6px_rgba(239,68,68,0.8)]"></span>
+                <span class="text-[11px] font-medium text-red-400 truncate">A message was deleted</span>
+                <span class="text-[10px] text-red-300/65 shrink-0">• ${escapeHtml(pillStamp)}</span>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div onclick="copyToClipboard('${escapeQuotes(m.text)}')" class="max-w-[84%] bg-[#0E0F12] border border-white/[0.06] rounded-2xl rounded-tl-sm p-3 space-y-1 cursor-pointer hover:bg-[#14161A] transition">
+            <p class="text-[13px] text-white leading-relaxed">${escapeHtml(m.text)}</p>
+            <div class="text-right"><span class="text-[10px] text-[#7A7F87]">${escapeHtml(m.time)}</span></div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('main-header').classList.add('hidden');
+      document.getElementById('floating-dock').classList.add('hidden');
+      document.getElementById('conversation-view').classList.remove('hidden');
+    }
+
+    function closeConversation(shouldScrollChip = true) {
+      activeConversationId = null;
+      document.getElementById('conversation-view').classList.add('hidden');
+      document.getElementById('main-header').classList.remove('hidden');
+      document.getElementById('floating-dock').classList.remove('hidden');
+      updateDockVisibility();
+      if (shouldScrollChip && activeTab === 'ghost') {
+        scrollActiveChipIntoView();
+      }
+    }
+
+    // ==================== DIRECT CHAT (AUTO +91 INDIA NORMALIZATION) ====================
+    function hideDirectError() {
+      document.getElementById('direct-error').classList.add('hidden');
+    }
+
+    function insertQuickMessage(text) {
+      const box = document.getElementById('direct-msg');
+      box.value = text;
+      box.focus();
+    }
+
+    function normalizePhoneParts(raw, selectedCode) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      let code = String(selectedCode || '91').replace(/\D/g, '') || '91';
+      if (digits.length === 11 && digits.startsWith('0')) {
+        digits = digits.slice(1);
+      }
+      if (digits.length === 12 && digits.startsWith(code)) {
+        return { code, phone: digits.slice(code.length), full: digits };
+      }
+      if (digits.length > 10 && digits.startsWith('91') && digits.length === 12) {
+        return { code: '91', phone: digits.slice(2), full: digits };
+      }
+      return { code, phone: digits, full: code + digits };
+    }
+
+    async function pasteNumber() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clip = await navigator.clipboard.readText();
+          const digits = clip.replace(/\D/g, '');
+          if (digits.length >= 7) {
+            document.getElementById('direct-phone').value = digits.length > 10 ? digits.slice(-10) : digits;
+            hideDirectError();
+            showToast('Number pasted');
+            return;
+          }
+        }
+      } catch (e) {}
+      showToast('Clipboard empty or restricted');
+    }
+
+    function saveRecentLocal(code, phone, timeStr) {
+      try {
+        const key = `${code}-${phone}`;
+        const saved = JSON.parse(localStorage.getItem('gv_recent_v2') || '[]');
+        const next = [{ key, code, phone, time: timeStr }, ...saved.filter(r => r.key !== key)].slice(0, 6);
+        localStorage.setItem('gv_recent_v2', JSON.stringify(next));
+      } catch (e) {}
+    }
+
+    function openDirectWhatsApp(prefillCode = null, prefillPhone = null) {
+      const selectedCode = prefillCode || document.getElementById('direct-code').value || '91';
+      const rawPhone = prefillPhone || document.getElementById('direct-phone').value.trim();
+      const msg = document.getElementById('direct-msg').value.trim();
+
+      const { code, phone, full } = normalizePhoneParts(rawPhone, selectedCode);
+
+      if (!/^\d{7,15}$/.test(phone)) {
+        document.getElementById('direct-error').classList.remove('hidden');
+        return;
+      }
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      saveRecentLocal(code, phone, timeStr);
+      loadRecentNumbers();
+
+      if (document.activeElement && isEditable(document.activeElement)) {
+        document.activeElement.blur();
+      }
+
+      if (isNative) {
+        if (msg && bridge.openWhatsAppChatWithMessage) {
+          bridge.openWhatsAppChatWithMessage(full, msg);
+        } else if (bridge.openWhatsAppChat && !msg) {
+          bridge.openWhatsAppChat(full);
+        } else {
+          window.open(`https://wa.me/${full}${msg ? '?text=' + encodeURIComponent(msg) : ''}`, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        window.open(`https://wa.me/${full}${msg ? '?text=' + encodeURIComponent(msg) : ''}`, '_blank', 'noopener,noreferrer');
+      }
+      showToast(`Opening WhatsApp for +${code} ${phone}`);
+    }
+
+    function loadRecentNumbers() {
+      let merged = [];
+      try {
+        const local = JSON.parse(localStorage.getItem('gv_recent_v2') || '[]');
+        merged = merged.concat(local);
+      } catch (e) {}
+      if (isNative && bridge.getRecentNumbers) {
+        try {
+          const nativeList = JSON.parse(bridge.getRecentNumbers() || '[]');
+          nativeList.forEach(n => {
+            const p = normalizePhoneParts(n.phone, '91');
+            if (p.phone) {
+              merged.push({
+                key: `${p.code}-${p.phone}`,
+                code: p.code,
+                phone: p.phone,
+                time: n.timestamp ? formatTime(n.timestamp) : 'Recent'
+              });
+            }
+          });
+        } catch (e) {}
+      }
+      const seen = new Set();
+      recentNumbers = merged.filter(item => {
+        if (!item || !item.key || seen.has(item.key)) return false;
+        seen.add(item.key);
+        return true;
+      }).slice(0, 6);
+      renderRecentNumbers();
+    }
+
+    function renderRecentNumbers() {
+      const container = document.getElementById('recent-numbers-list');
+      const clearBtn = document.getElementById('clear-recent-btn');
+
+      if (recentNumbers.length === 0) {
+        clearBtn.classList.add('hidden');
+        container.innerHTML = `
+          <div class="bg-[#0E0F12] border border-white/[0.06] rounded-2xl p-5 text-center">
+            <p class="text-xs text-[#7A7F87]">No recent numbers yet</p>
+          </div>
+        `;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      container.innerHTML = `<div class="space-y-2">` + recentNumbers.map(item => `
+        <div class="bg-[#0E0F12] border border-white/[0.06] rounded-2xl px-3.5 py-2.5 flex items-center justify-between animate-fade">
+          <div>
+            <p class="text-xs font-bold text-white tracking-wide">+${escapeHtml(item.code)} ${escapeHtml(item.phone)}</p>
+            <p class="text-[10.5px] text-[#7A7F87] mt-0.5">${escapeHtml(item.time)}</p>
+          </div>
+          <button onclick="openDirectWhatsApp('${escapeQuotes(item.code)}', '${escapeQuotes(item.phone)}')" class="px-3 py-1.5 rounded-xl bg-[#4ADE80]/15 hover:bg-[#4ADE80]/25 border border-[#4ADE80]/35 text-[#4ADE80] text-xs font-bold transition cursor-pointer">
+            Open
+          </button>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function clearRecentNumbers() {
+      recentNumbers = [];
+      try { localStorage.removeItem('gv_recent_v2'); } catch (e) {}
+      renderRecentNumbers();
+      showToast('Recent numbers cleared');
+    }
+
+    // ==================== SETTINGS BOTTOM SHEET ====================
+    function openSettingsSheet() {
+      document.getElementById('settings-sheet-backdrop').classList.remove('hidden');
+    }
+
+    function closeSettingsSheet() {
+      document.getElementById('settings-sheet-backdrop').classList.add('hidden');
+    }
+
+    function toggleMasterAccess() {
+      if (isNative && bridge.openNotificationSettings) {
+        bridge.openNotificationSettings();
+        return;
+      }
+      notificationAccess = !notificationAccess;
+      updateNotificationStatusUI();
+      showToast(notificationAccess ? 'Notification Access Active' : 'Notification Access Paused');
+    }
+
+    function setAppSwitchUI(app, enabled) {
+      const sw = document.getElementById(`sw-${app}`);
+      if (!sw) return;
+      if (enabled) {
+        sw.className = 'w-10 h-6 rounded-full bg-[#00E676] p-0.5 flex items-center justify-end transition-colors cursor-pointer';
+        sw.innerHTML = '<span class="w-5 h-5 rounded-full bg-black shadow"></span>';
+      } else {
+        sw.className = 'w-10 h-6 rounded-full bg-[#272A32] p-0.5 flex items-center justify-start transition-colors cursor-pointer';
+        sw.innerHTML = '<span class="w-5 h-5 rounded-full bg-white shadow"></span>';
+      }
+    }
+
+    function toggleAppSwitch(app) {
+      appCaptureEnabled[app] = !appCaptureEnabled[app];
+      setAppSwitchUI(app, appCaptureEnabled[app]);
+      if (isNative && bridge.setCaptureEnabled) {
+        bridge.setCaptureEnabled(appKeyMap[app], appCaptureEnabled[app]);
+      }
+      showToast(`${app} auto-capture ${appCaptureEnabled[app] ? 'enabled' : 'paused'}`);
+    }
+
+    function toggleBackupGuide() {
+      const body = document.getElementById('backup-guide-body');
+      const chev = document.getElementById('backup-guide-chevron');
+      body.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    function clearAllChats() {
+      if (!confirm('Delete all locally saved chats?')) return;
+      if (isNative && bridge.clearChats) {
+        bridge.clearChats();
+        loadNativeChats();
+      } else {
+        chats = [];
+        renderChatList();
+      }
+      closeSettingsSheet();
+      showToast('Saved chats cleared');
+    }
+
+    // Safe Clipboard Copy
+    function copyToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Message copied');
+      } catch (e) {
+        showToast('Copy failed');
+      }
+    }
+
+    // ==================== NATIVE CALLBACKS ====================
+    window.onNewGhostMessage = () => loadNativeChats();
+    window.onNetworkChange = (online) => {
+      document.getElementById('offline-banner').classList.toggle('hidden', !!online);
+    };
+    window.onPermissionStatus = (enabled) => {
+      const wasOff = !notificationAccess;
+      notificationAccess = !!enabled;
+      updateNotificationStatusUI();
+      if (notificationAccess) {
+        document.getElementById('onboarding-overlay').classList.add('hidden');
+        if (wasOff && window._gvInitDone) showToast('Notification Access Enabled');
+      } else if (!skippedOnboarding && isNative) {
+        document.getElementById('onboarding-overlay').classList.remove('hidden');
+      }
+    };
+    window.onRemoteConfig = () => {};
+    window.onRewardResult = () => {};
+
+    // ==================== INITIALIZE ====================
+    (function init() {
+      if (isNative) {
+        ['WhatsApp', 'Instagram', 'Telegram', 'Facebook'].forEach(app => {
+          const key = appKeyMap[app];
+          if (bridge.isCaptureEnabled) {
+            appCaptureEnabled[app] = !!bridge.isCaptureEnabled(key);
+            setAppSwitchUI(app, appCaptureEnabled[app]);
+          }
+        });
+        if (bridge.isNotificationAccessEnabled) {
+          window.onPermissionStatus(bridge.isNotificationAccessEnabled());
+        }
+        if (bridge.isOnline) {
+          window.onNetworkChange(bridge.isOnline());
+        }
+        loadNativeChats();
+      } else {
+        updateNotificationStatusUI();
+        renderChatList();
+      }
+      loadRecentNumbers();
+      window._gvInitDone = true;
+    })();
+  </script>
+</body>
+</html>
