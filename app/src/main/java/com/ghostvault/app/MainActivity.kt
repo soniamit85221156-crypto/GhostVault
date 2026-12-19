@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
                 }
-                
+            
         webView.addJavascriptInterface(GhostBridge(), "AndroidBridge")
 
         webView.loadUrl("file:///android_asset/index.html")
