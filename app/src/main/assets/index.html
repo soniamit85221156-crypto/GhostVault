@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GhostVault</title>
+<style>
+  :root {
+    --bg: #0A0A0E;
+    --card: #14141B;
+    --card-2: #1C1C26;
+    --border: #262634;
+    --text: #F4F4F8;
+    --muted: #9898AC;
+    --accent: #10B981;
+    --accent-dim: rgba(16, 185, 129, 0.14);
+    --danger: #EF4444;
+    --warn: #F59E0B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 76px;
+  }
+  .header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(10, 10, 14, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--accent-dim); border: 1.5px solid var(--accent);
+    display: grid; place-items: center; font-size: 16px;
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(16,185,129,0.35);
+  }
+  .badge.warn { background: rgba(245,158,11,0.14); color: var(--warn); border-color: rgba(245,158,11,0.35); }
+  .offline-bar {
+    display: none; background: #7F1D1D; color: #FEE2E2;
+    font-size: 12px; text-align: center; padding: 7px 12px; font-weight: 500;
+  }
+  .perm-card {
+    margin: 12px 16px 0; padding: 12px 14px; border-radius: 14px;
+    background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .perm-card p { font-size: 12.5px; color: #FDE68A; line-height: 1.35; }
+  .btn {
+    background: var(--accent); color: #052E1E; border: none;
+    padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); }
+  .section { display: none; padding: 14px 16px; }
+  .section.active { display: block; }
+  .filters {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    white-space: nowrap; cursor: pointer;
+  }
+  .chip.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+  .list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .chat-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer;
+  }
+  .chat-item:active { background: var(--card-2); }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    background: var(--card-2); display: grid; place-items: center;
+    font-weight: 700; font-size: 15px; color: var(--accent); border: 1px solid var(--border);
+  }
+  .chat-meta { flex: 1; min-width: 0; }
+  .chat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .sender { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .time { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .preview {
+    font-size: 13px; color: var(--muted); margin-top: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .preview.deleted { color: var(--danger); font-weight: 500; }
+  .empty {
+    text-align: center; padding: 54px 20px; color: var(--muted);
+    background: var(--card); border: 1px dashed var(--border); border-radius: 16px; margin-top: 8px;
+  }
+  .empty h3 { color: var(--text); font-size: 15px; margin-bottom: 6px; }
+  .empty p { font-size: 12.5px; line-height: 1.45; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  }
+  .card h2 { font-size: 15px; margin-bottom: 6px; }
+  .card p.sub { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.4; }
+  .input {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; font-size: 15px; outline: none; margin-bottom: 12px;
+  }
+  .input:focus { border-color: var(--accent); }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; padding-bottom: 2px; }
+  .row-title { font-size: 14px; font-weight: 600; }
+  .row-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .switch {
+    position: relative; width: 46px; height: 26px; flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: var(--card-2); border: 1px solid var(--border);
+    border-radius: 999px; transition: 0.2s; cursor: pointer;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+    background: var(--muted); border-radius: 50%; transition: 0.2s;
+  }
+  .switch input:checked + .slider { background: var(--accent-dim); border-color: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(20px); background: var(--accent); }
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: rgba(10, 10, 14, 0.96); border-top: 1px solid var(--border);
+    display: flex; height: 64px;
+  }
+  .nav button {
+    flex: 1; background: none; border: none; color: var(--muted);
+    font-size: 11.5px; font-weight: 600; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+  }
+  .nav button.active { color: var(--accent); }
+  .nav button span.ic { font-size: 18px; }
+  .modal {
+    position: fixed; inset: 0; z-index: 50; background: var(--bg);
+    display: none; flex-direction: column;
+  }
+  .modal.open { display: flex; }
+  .modal-head {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .modal-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .bubble {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px 14px 14px 4px; padding: 10px 13px; max-width: 90%;
+  }
+  .bubble.deleted { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+  .bubble-text { font-size: 14px; line-height: 1.4; word-break: break-word; }
+  .bubble-time { font-size: 10.5px; color: var(--muted); margin-top: 5px; }
+  .recent-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .recent-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-dot">👻</div>
+    <h1>GhostVault</h1>
+  </div>
+  <div id="statusBadge" class="badge">Trial Active</div>
+</div>
+
+<div id="offlineBar" class="offline-bar">No internet connection — showing offline saved chats</div>
+
+<div id="permCard" class="perm-card">
+  <p>Notification access is off. Enable it to capture deleted messages.</p>
+  <button class="btn" onclick="openSettings()">Enable</button>
+</div>
+
+<!-- CHATS TAB -->
+<div id="tab-chats" class="section active">
+  <div class="filters">
+    <div class="chip active" data-app="all" onclick="setFilter('all', this)">All</div>
+    <div class="chip" data-app="whatsapp" onclick="setFilter('whatsapp', this)">WhatsApp</div>
+    <div class="chip" data-app="instagram" onclick="setFilter('instagram', this)">Instagram</div>
+    <div class="chip" data-app="telegram" onclick="setFilter('telegram', this)">Telegram</div>
+    <div class="chip" data-app="facebook" onclick="setFilter('facebook', this)">Facebook</div>
+  </div>
+  <div id="chatList" class="list"></div>
+</div>
+
+<!-- DIRECT CHAT TAB -->
+<div id="tab-direct" class="section">
+  <div class="card">
+    <h2>Direct WhatsApp Chat</h2>
+    <p class="sub">Message any phone number without saving it to your contacts. Include country code (e.g. 919876543210).</p>
+    <input id="phoneInput" class="input" type="tel" placeholder="919876543210" />
+    <button class="btn" style="width:100%; padding:12px;" onclick="launchDirect()">Open in WhatsApp</button>
+  </div>
+  <div class="card">
+    <h2>Recent Numbers</h2>
+    <div id="recentList" style="margin-top:6px;"></div>
+  </div>
+</div>
+
+<!-- SETTINGS TAB -->
+<div id="tab-settings" class="section">
+  <div class="card">
+    <h2>Capture Controls</h2>
+    <p class="sub">Choose which apps GhostVault should monitor silently.</p>
+    <div class="row">
+      <div><div class="row-title">WhatsApp</div><div class="row-sub">Standard & Business</div></div>
+      <label class="switch"><input type="checkbox" id="cap-whatsapp" checked onchange="toggleCap('whatsapp', this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div><div class="row-title">Instagram</div><div class="row-sub">Direct message alerts</div></div>
+      <label class="switch"><input type="checkbox" id="cap-instagram" checked onchange="toggleCap('instagram', this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div><div class="row-title">Telegram</div><div class="row-sub">Chat notifications</div></div>
+      <label class="switch"><input type="checkbox" id="cap-telegram" checked onchange="toggleCap('telegram', this.checked)"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div><div class="row-title">Facebook / Messenger</div><div class="row-sub">Incoming messages</div></div>
+      <label class="switch"><input type="checkbox" id="cap-facebook" checked onchange="toggleCap('facebook', this.checked)"><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Permissions & Status</h2>
+    <div class="row">
+      <div><div class="row-title">Notification Access</div><div class="row-sub" id="permText">Checking...</div></div>
+      <button class="btn secondary" onclick="openSettings()">Manage</button>
+    </div>
+    <div class="row">
+      <div><div class="row-title">Trial / Ads Status</div><div class="row-sub" id="trialText">Checking config...</div></div>
+      <button class="btn secondary" onclick="watchReward()">Support</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Storage</h2>
+    <p class="sub">All captured messages stay strictly on your device.</p>
+    <button class="btn danger" style="width:100%; padding:12px;" onclick="clearAll()">Clear All Saved Chats</button>
+  </div>
+</div>
+
+<!-- CHAT DETAIL MODAL -->
+<div id="chatModal" class="modal">
+  <div class="modal-head">
+    <button class="btn secondary" onclick="closeModal()">← Back</button>
+    <div style="min-width:0;">
+      <div id="modalSender" style="font-weight:700; font-size:15px;"></div>
+      <div id="modalApp" style="font-size:11.5px; color:var(--accent); text-transform:uppercase;"></div>
+    </div>
+  </div>
+  <div id="modalBody" class="modal-body"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="nav">
+  <button class="active" data-tab="chats" onclick="switchTab('chats', this)"><span class="ic">💬</span>Chats</button>
+  <button data-tab="direct" onclick="switchTab('direct', this)"><span class="ic">📲</span>Direct</button>
+  <button data-tab="settings" onclick="switchTab('settings', this)"><span class="ic">⚙️</span>Settings</button>
+</div>
+
+<script>
+  const bridge = window.AndroidBridge || null;
+  let currentFilter = 'all';
+  let allChats = [];
+
+  function fmtTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function switchTab(name, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    if (name === 'direct') loadRecent();
+    if (name === 'chats') loadChats();
+    if (bridge && bridge.showInterstitial && name === 'direct') bridge.showInterstitial();
+  }
+
+  function setFilter(app, el) {
+    currentFilter = app;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderChats();
+  }
+
+  function loadChats() {
+    try {
+      allChats = bridge ? JSON.parse(bridge.getChats() || '[]') : [];
+    } catch (e) {
+      allChats = [];
+    }
+    renderChats();
+  }
+
+  function renderChats() {
+    const list = document.getElementById('chatList');
+    const items = currentFilter === 'all' ? allChats : allChats.filter(c => c.appKey === currentFilter);
+    if (!items.length) {
+      list.innerHTML = `<div class="empty"><h3>No captured chats yet</h3><p>Enable notification access and new messages from WhatsApp, Instagram, Telegram, or Facebook will appear here.</p></div>`;
+      return;
+    }
+    list.innerHTML = items.map(c => `
+      <div class="chat-item" onclick='openChat(${JSON.stringify(c.appKey)}, ${JSON.stringify(c.sender)})'>
+        <div class="avatar">${escapeHtml((c.sender || '?')[0].toUpperCase())}</div>
+        <div class="chat-meta">
+          <div class="chat-top">
+            <div class="sender">${escapeHtml(c.sender)}</div>
+            <div class="time">${fmtTime(c.timestamp)}</div>
+          </div>
+          <div class="preview ${c.isDeleted ? 'deleted' : ''}">${escapeHtml(c.lastMessage)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openChat(appKey, sender) {
+    document.getElementById('modalSender').textContent = sender;
+    document.getElementById('modalApp').textContent = appKey;
+    const body = document.getElementById('modalBody');
+    let msgs = [];
+    try {
+      msgs = bridge ? JSON.parse(bridge.getMessages(appKey, sender) || '[]') : [];
+    } catch (e) {}
+    body.innerHTML = msgs.map(m => `
+      <div class="bubble ${m.isDeleted ? 'deleted' : ''}">
+        <div class="bubble-text">${escapeHtml(m.message)}</div>
+        <div class="bubble-time">${new Date(m.timestamp).toLocaleString()}</div>
+      </div>
+    `).join('');
+    document.getElementById('chatModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('chatModal').classList.remove('open');
+  }
+
+  function launchDirect() {
+    const val = document.getElementById('phoneInput').value.replace(/[^0-9]/g, '');
+    if (!val) return;
+    if (bridge) {
+      bridge.openWhatsAppChat(val);
+      setTimeout(loadRecent, 400);
+    } else {
+      window.open('https://wa.me/' + val, '_blank');
+    }
+  }
+
+  function loadRecent() {
+    const el = document.getElementById('recentList');
+    let nums = [];
+    try {
+      nums = bridge ? JSON.parse(bridge.getRecentNumbers() || '[]') : [];
+    } catch (e) {}
+    if (!nums.length) {
+      el.innerHTML = `<p class="sub" style="margin:0;">No recent numbers yet.</p>`;
+      return;
+    }
+    el.innerHTML = nums.map(n => `
+      <div class="recent-item">
+        <span style="font-weight:600; font-size:14px;">+${escapeHtml(n.phone)}</span>
+        <button class="btn secondary" style="padding:6px 12px; font-size:12px;" onclick="document.getElementById('phoneInput').value='${escapeHtml(n.phone)}'; launchDirect();">Chat</button>
+      </div>
+    `).join('');
+  }
+
+  function toggleCap(appKey, enabled) {
+    if (bridge) bridge.setCaptureEnabled(appKey, enabled);
+  }
+
+  function openSettings() {
+    if (bridge) bridge.openNotificationSettings();
+  }
+
+  function clearAll() {
+    if (!confirm('Delete all locally saved chats?')) return;
+    if (bridge) bridge.clearChats();
+    loadChats();
+  }
+
+  function watchReward() {
+    if (bridge) bridge.showRewarded();
+  }
+
+  function applyConfig(cfg) {
+    if (!cfg) return;
+    const badge = document.getElementById('statusBadge');
+    const trialText = document.getElementById('trialText');
+    if (cfg.is_trial_active) {
+      badge.textContent = `Trial: ${cfg.days_remaining || 0}d left`;
+      badge.classList.remove('warn');
+      trialText.textContent = `Ad-free trial (${cfg.days_remaining || 0} days remaining)`;
+    } else if (cfg.should_show_ads) {
+      badge.textContent = 'Standard';
+      badge.classList.add('warn');
+      trialText.textContent = 'Ads enabled via remote config';
+    } else {
+      badge.textContent = 'Ad-Free';
+      badge.classList.remove('warn');
+      trialText.textContent = 'Ads disabled by config';
+    }
+  }
+
+  window.onNewGhostMessage = () => loadChats();
+  window.onNetworkChange = (online) => {
+    document.getElementById('offlineBar').style.display = online ? 'none' : 'block';
+  };
+  window.onPermissionStatus = (enabled) => {
+    document.getElementById('permCard').style.display = enabled ? 'none' : 'flex';
+    document.getElementById('permText').textContent = enabled ? 'Active' : 'Disabled — tap Manage';
+  };
+  window.onRemoteConfig = (jsonStr) => {
+    try { applyConfig(JSON.parse(jsonStr)); } catch (e) {}
+  };
+  window.onRewardResult = () => {};
+
+  (function init() {
+    if (bridge) {
+      ['whatsapp','instagram','telegram','facebook'].forEach(k => {
+        document.getElementById('cap-' + k).checked = bridge.isCaptureEnabled(k);
+      });
+      window.onPermissionStatus(bridge.isNotificationAccessEnabled());
+      window.onNetworkChange(bridge.isOnline());
+      try { applyConfig(JSON.parse(bridge.getConfig() || '{}')); } catch (e) {}
+    } else {
+      window.onPermissionStatus(true);
+    }
+    loadChats();
+    loadRecent();
+  })();
+</script>
+</body>
+</html>
