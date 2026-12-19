@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Pitch Black Rounded Background -->
+    <path
+        android:fillColor="#0A0A0E"
+        android:pathData="M24,0 L84,0 C97.25,0 108,10.75 108,24 L108,84 C108,97.25 97.25,108 84,108 L24,108 C10.75,108 0,97.25 0,84 L0,24 C0,10.75 10.75,0 24,0 Z" />
+
+    <!-- Subtle Emerald Outer Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z"
+        android:strokeWidth="2.5"
+        android:strokeColor="#10B981" />
+
+    <!-- Minimal Ghost Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28 C40.75,28 30,38.75 30,52 L30,76 L38,70 L46,76 L54,70 L62,76 L70,70 L78,76 L78,52 C78,38.75 67.25,28 54,28 Z" />
+
+    <!-- Eyes -->
+    <path
+        android:fillColor="#0A0A0E"
+        android:pathData="M45,50 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#0A0A0E"
+        android:pathData="M63,50 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
