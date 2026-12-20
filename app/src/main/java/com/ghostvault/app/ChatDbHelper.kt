@@ -39,7 +39,13 @@ class ChatDbHelper(context: Context) : SQLiteOpenHelper(context, "ghostvault.db"
         onCreate(db)
     }
 
-    fun insertMessage(appKey: String, sender: String, message: String, timestamp: Long = System.currentTimeMillis(), isDeleted: Boolean = false) {
+    fun insertMessage(
+        appKey: String,
+        sender: String,
+        message: String,
+        timestamp: Long = System.currentTimeMillis(),
+        isDeleted: Boolean = false
+    ) {
         val db = writableDatabase
         val values = ContentValues().apply {
             put("app_key", appKey)
@@ -55,10 +61,14 @@ class ChatDbHelper(context: Context) : SQLiteOpenHelper(context, "ghostvault.db"
         val db = readableDatabase
         val arr = JSONArray()
         val query = """
-            SELECT app_key, sender, message, timestamp, is_deleted, COUNT(*) as msg_count
-            FROM messages
-            GROUP BY app_key, sender
-            ORDER BY MAX(timestamp) DESC
+            SELECT m.app_key, m.sender, m.message, m.timestamp, m.is_deleted, c.msg_count
+            FROM messages m
+            INNER JOIN (
+                SELECT app_key, sender, MAX(id) AS max_id, COUNT(*) AS msg_count
+                FROM messages
+                GROUP BY app_key, sender
+            ) c ON m.id = c.max_id
+            ORDER BY m.timestamp DESC, m.id DESC
         """.trimIndent()
 
         db.rawQuery(query, null).use { cursor ->
@@ -80,7 +90,7 @@ class ChatDbHelper(context: Context) : SQLiteOpenHelper(context, "ghostvault.db"
     fun getMessagesForChatJson(appKey: String, sender: String): String {
         val db = readableDatabase
         val arr = JSONArray()
-        val query = "SELECT message, timestamp, is_deleted FROM messages WHERE app_key = ? AND sender = ? ORDER BY timestamp ASC"
+        val query = "SELECT message, timestamp, is_deleted FROM messages WHERE app_key = ? AND sender = ? ORDER BY timestamp ASC, id ASC"
 
         db.rawQuery(query, arrayOf(appKey, sender)).use { cursor ->
             while (cursor.moveToNext()) {
