@@ -1,12 +1,20 @@
 package com.ghostvault.app
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 class GhostNotificationService : NotificationListenerService() {
+
+    companion object {
+        @Volatile
+        var isConnected: Boolean = false
+    }
 
     private lateinit var db: ChatDbHelper
 
@@ -14,67 +22,108 @@ class GhostNotificationService : NotificationListenerService() {
         "com.whatsapp" to "whatsapp",
         "com.whatsapp.w4b" to "whatsapp",
         "com.instagram.android" to "instagram",
+        "com.instagram.lite" to "instagram",
         "org.telegram.messenger" to "telegram",
+        "org.telegram.messenger.web" to "telegram",
+        "org.thunderdog.challegram" to "telegram",
         "com.facebook.orca" to "facebook",
+        "com.facebook.mlite" to "facebook",
         "com.facebook.katana" to "facebook"
     )
 
     private val deletedKeywords = listOf(
         "this message was deleted",
         "message was deleted",
+        "a message was deleted",
         "you deleted this message",
         "deleted a message",
         "unsent a message"
     )
 
+    private val ignoredSenders = setOf(
+        "whatsapp",
+        "whatsapp business",
+        "instagram",
+        "telegram",
+        "messenger",
+        "facebook"
+    )
+
     // Double "A message was deleted" entry rokne ke liye
     private val lastDeletedMap = HashMap<String, Long>()
+    // Same notification re-post duplicate rokne ke liye
+    private val lastMessageMap = HashMap<String, Pair<String, Long>>()
 
     override fun onCreate() {
         super.onCreate()
         db = ChatDbHelper(this)
     }
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        isConnected = true
+        notifyListenerState(true)
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        isConnected = false
+        notifyListenerState(false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                requestRebind(ComponentName(this, GhostNotificationService::class.java))
+            } catch (_: Exception) {}
+        }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (sbn == null) return
-        val pkg = sbn.packageName ?: return
-        val appKey = appPackages[pkg] ?: return
+        try {
+            isConnected = true
+            if (sbn == null) return
+            val pkg = sbn.packageName ?: return
+            val appKey = appPackages[pkg] ?: return
 
-        val prefs = getSharedPreferences("gv_prefs", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("capture_$appKey", true)) return
+            val prefs = getSharedPreferences("gv_prefs", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("capture_$appKey", true)) return
 
-        val notification = sbn.notification ?: return
-        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+            val notification = sbn.notification ?: return
+            if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
-        val extras = notification.extras ?: return
-        val sender = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-            ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
+            val extras = notification.extras ?: return
+            val sender = extractSender(extras)
+            val text = extractMessageText(extras)
 
-        if (sender.isBlank() || text.isBlank()) return
-        if (text.contains("new messages", ignoreCase = true) && text.any { it.isDigit() }) return
+            if (sender.isBlank() || text.isBlank()) return
+            if (ignoredSenders.contains(sender.lowercase())) return
+            if (isSystemStatusText(text)) return
 
-        val isDeleted = deletedKeywords.any { text.contains(it, ignoreCase = true) }
+            val isDeleted = deletedKeywords.any { text.contains(it, ignoreCase = true) }
 
-        if (isDeleted) {
-            recordDeletedMessage(appKey, sender, sbn.postTime)
-            return
-        }
+            if (isDeleted) {
+                recordDeletedMessage(appKey, sender, sbn.postTime)
+                return
+            }
 
-        db.insertMessage(
-            appKey = appKey,
-            sender = sender,
-            message = text,
-            timestamp = sbn.postTime,
-            isDeleted = false
-        )
+            if (text.contains("new messages", ignoreCase = true) && text.any { it.isDigit() }) return
 
-        val broadcast = Intent("com.ghostvault.NEW_MESSAGE").apply {
-            setPackage(packageName)
-            putExtra("appKey", appKey)
-            putExtra("sender", sender)
-        }
-        sendBroadcast(broadcast)
+            val msgKey = "$appKey|$sender"
+            val now = System.currentTimeMillis()
+            val prev = lastMessageMap[msgKey]
+            if (prev != null && prev.first == text && (now - prev.second < 3_000L || prev.second == sbn.postTime)) {
+                return
+            }
+            lastMessageMap[msgKey] = Pair(text, now)
+
+            db.insertMessage(
+                appKey = appKey,
+                sender = sender,
+                message = text,
+                timestamp = sbn.postTime,
+                isDeleted = false
+            )
+
+            notifyNewMessage(appKey, sender)
+        } catch (_: Exception) {}
     }
 
     override fun onNotificationRemoved(
@@ -82,24 +131,68 @@ class GhostNotificationService : NotificationListenerService() {
         rankingMap: RankingMap?,
         reason: Int
     ) {
-        if (sbn == null) return
-        val pkg = sbn.packageName ?: return
-        val appKey = appPackages[pkg] ?: return
+        try {
+            if (sbn == null) return
+            val pkg = sbn.packageName ?: return
+            val appKey = appPackages[pkg] ?: return
 
-        // Ab charon apps (WhatsApp, Facebook, Instagram, Telegram) ke liye
-        if (reason != REASON_APP_CANCEL) return
+            // Charon apps (WhatsApp, Facebook, Instagram, Telegram) ke liye
+            if (reason != REASON_APP_CANCEL) return
 
-        val prefs = getSharedPreferences("gv_prefs", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("capture_$appKey", true)) return
+            val prefs = getSharedPreferences("gv_prefs", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("capture_$appKey", true)) return
 
-        val notification = sbn.notification ?: return
-        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+            val notification = sbn.notification ?: return
+            if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
-        val extras = notification.extras ?: return
-        val sender = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        if (sender.isBlank()) return
+            val extras = notification.extras ?: return
+            val sender = extractSender(extras)
+            if (sender.isBlank() || ignoredSenders.contains(sender.lowercase())) return
 
-        recordDeletedMessage(appKey, sender, System.currentTimeMillis())
+            recordDeletedMessage(appKey, sender, System.currentTimeMillis())
+        } catch (_: Exception) {}
+    }
+
+    private fun extractSender(extras: Bundle): String {
+        val convTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim().orEmpty()
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val chosen = if (convTitle.isNotBlank()) convTitle else title
+        return chosen
+            .replace(Regex("\\s*\\(\\d+\\s+messages?\\)$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s*\\(\\d+\\s+unread.*\\)$", RegexOption.IGNORE_CASE), "")
+            .trim()
+    }
+
+    private fun extractMessageText(extras: Bundle): String {
+        val rawText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
+
+        if (deletedKeywords.any { rawText.contains(it, ignoreCase = true) }) return rawText
+        if (deletedKeywords.any { bigText.contains(it, ignoreCase = true) }) return bigText
+
+        val fromMessagingStyle = extractFromMessagingStyle(extras)
+        if (fromMessagingStyle.isNotBlank()) return fromMessagingStyle
+        if (bigText.isNotBlank()) return bigText
+        return rawText
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractFromMessagingStyle(extras: Bundle): String {
+        val parcels = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return ""
+        for (i in parcels.indices.reversed()) {
+            val bundle = parcels[i] as? Bundle ?: continue
+            val msg = bundle.getCharSequence("text")?.toString()?.trim().orEmpty()
+            if (msg.isNotBlank()) return msg
+        }
+        return ""
+    }
+
+    private fun isSystemStatusText(text: String): Boolean {
+        val lower = text.lowercase()
+        return lower.contains("checking for new messages") ||
+            lower.contains("backup in progress") ||
+            lower.contains("chat backup") ||
+            lower.contains("finished backup")
     }
 
     private fun recordDeletedMessage(appKey: String, sender: String, timestamp: Long) {
@@ -119,6 +212,10 @@ class GhostNotificationService : NotificationListenerService() {
             isDeleted = true
         )
 
+        notifyNewMessage(appKey, sender)
+    }
+
+    private fun notifyNewMessage(appKey: String, sender: String) {
         val broadcast = Intent("com.ghostvault.NEW_MESSAGE").apply {
             setPackage(packageName)
             putExtra("appKey", appKey)
@@ -126,4 +223,15 @@ class GhostNotificationService : NotificationListenerService() {
         }
         sendBroadcast(broadcast)
     }
+
+    private fun notifyListenerState(connected: Boolean) {
+        val broadcast = Intent("com.ghostvault.LISTENER_STATE").apply {
+            setPackage(packageName)
+            putExtra("connected", connected)
+        }
+        sendBroadcast(broadcast)
+    }
 }
+```[span_4](start_span)[span_4](end_span)
+
+Bas itna karke bata dijiye—aur saath mein ye bhi check kar lena ki **`MainActivity.kt`** aur **`ChatDbHelper.kt`** dono ke aage *Last commit date* mein **"minutes ago"** dikh raha hai ya nahi (agar unmein bhi koi upload nahi hui hogi toh main unka bhi seedha copy-paste code de dunga)[span_5](start_span)[span_5](end_span).
