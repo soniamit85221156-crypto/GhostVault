@@ -70,19 +70,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val rebindCheckRunnable: Runnable = Runnable {
-        if (isFinishing || isDestroyed) return@Runnable
-        if (!isNotificationAccessGranted() || GhostNotificationService.isConnected) {
-            rebindAttempts = 0
-            return@Runnable
-        }
+    private val rebindCheckRunnable = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            if (!isNotificationAccessGranted() || GhostNotificationService.isConnected) {
+                rebindAttempts = 0
+                return
+            }
 
-        if (rebindAttempts < 2) {
-            rebindAttempts++
-            triggerServiceRebind()
-            mainHandler.postDelayed(rebindCheckRunnable, 2500L)
-        } else if (!userDismissedRecovery && recoveryDialog?.isShowing != true) {
-            showServiceRecoveryDialog()
+            if (rebindAttempts < 2) {
+                rebindAttempts++
+                triggerServiceRebind()
+                mainHandler.postDelayed(this, 2500L)
+            } else if (!userDismissedRecovery && recoveryDialog?.isShowing != true) {
+                showServiceRecoveryDialog()
+            }
         }
     }
 
