@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import java.util.concurrent.ConcurrentHashMap
 
 class GhostNotificationService : NotificationListenerService() {
 
@@ -51,9 +52,11 @@ class GhostNotificationService : NotificationListenerService() {
     )
 
     // Double "A message was deleted" entry rokne ke liye
-    private val lastDeletedMap = HashMap<String, Long>()
+    private val lastDeletedMap = ConcurrentHashMap<String, Long>()
     // Same notification re-post duplicate rokne ke liye
-    private val lastMessageMap = HashMap<String, Pair<String, Long>>()
+    private val lastMessageMap = ConcurrentHashMap<String, Pair<String, Long>>()
+    // Active notification key se exact sender yaad rakhne ke liye (message aur delete alert ek hi chat mein rakhne ko)
+    private val activeNotificationSenders = ConcurrentHashMap<String, String>()
 
     override fun onCreate() {
         super.onCreate()
@@ -91,23 +94,36 @@ class GhostNotificationService : NotificationListenerService() {
             if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
             val extras = notification.extras ?: return
-            val sender = extractSender(appKey, extras)
+            val notifKey = sbn.key
+            val extractedSender = extractSender(appKey, extras)
             val text = extractMessageText(extras)
 
-            if (sender.isBlank() || text.isBlank()) return
-            if (ignoredSenders.contains(sender.lowercase())) return
+            if (extractedSender.isBlank() || text.isBlank()) return
+            if (ignoredSenders.contains(extractedSender.lowercase())) return
             if (isSystemStatusText(text)) return
 
             val isDeleted = deletedKeywords.any { text.contains(it, ignoreCase = true) }
 
             if (isDeleted) {
-                recordDeletedMessage(appKey, sender, sbn.postTime)
+                val targetSender = if (!notifKey.isNullOrBlank()) {
+                    activeNotificationSenders[notifKey] ?: extractedSender
+                } else {
+                    extractedSender
+                }
+                recordDeletedMessage(appKey, targetSender, sbn.postTime)
                 return
             }
 
             if (text.contains("new messages", ignoreCase = true) && text.any { it.isDigit() }) return
 
-            val msgKey = "$appKey|$sender"
+            if (!notifKey.isNullOrBlank()) {
+                if (activeNotificationSenders.size > 400) {
+                    activeNotificationSenders.clear()
+                }
+                activeNotificationSenders[notifKey] = extractedSender
+            }
+
+            val msgKey = "$appKey|$extractedSender"
             val now = System.currentTimeMillis()
             val prev = lastMessageMap[msgKey]
             if (prev != null && prev.first == text && (now - prev.second < 3_000L || prev.second == sbn.postTime)) {
@@ -117,13 +133,13 @@ class GhostNotificationService : NotificationListenerService() {
 
             db.insertMessage(
                 appKey = appKey,
-                sender = sender,
+                sender = extractedSender,
                 message = text,
                 timestamp = sbn.postTime,
                 isDeleted = false
             )
 
-            notifyNewMessage(appKey, sender)
+            notifyNewMessage(appKey, extractedSender)
         } catch (_: Exception) {}
     }
 
@@ -134,6 +150,13 @@ class GhostNotificationService : NotificationListenerService() {
     ) {
         try {
             if (sbn == null) return
+            val notifKey = sbn.key
+            val rememberedSender = if (!notifKey.isNullOrBlank()) {
+                activeNotificationSenders.remove(notifKey)
+            } else {
+                null
+            }
+
             val pkg = sbn.packageName ?: return
             val appKey = appPackages[pkg] ?: return
 
@@ -147,7 +170,11 @@ class GhostNotificationService : NotificationListenerService() {
             if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
             val extras = notification.extras ?: return
-            val sender = extractSender(appKey, extras)
+            val sender = if (!rememberedSender.isNullOrBlank()) {
+                rememberedSender
+            } else {
+                extractSender(appKey, extras)
+            }
             if (sender.isBlank() || ignoredSenders.contains(sender.lowercase())) return
 
             recordDeletedMessage(appKey, sender, System.currentTimeMillis())
@@ -173,7 +200,7 @@ class GhostNotificationService : NotificationListenerService() {
             !ignoredSenders.contains(convTitle.lowercase()) &&
             (subText.isBlank() || !convTitle.equals(subText, ignoreCase = true))
         ) {
-            return cleanSenderName(convTitle)
+            return stripAccountPrefix(cleanSenderName(convTitle), subText, appKey, isGroup)
         }
 
         // 1. Pehle MessagingStyle (EXTRA_MESSAGES) ke andar se asli bhejne wale ka naam nikalein
@@ -182,7 +209,7 @@ class GhostNotificationService : NotificationListenerService() {
             !ignoredSenders.contains(msgSender.lowercase()) &&
             (subText.isBlank() || !msgSender.equals(subText, ignoreCase = true))
         ) {
-            return cleanSenderName(msgSender)
+            return stripAccountPrefix(cleanSenderName(msgSender), subText, appKey, isGroup)
         }
 
         // 2. Agar title mein asli naam hai (aur wo khud ka account ya app name nahi hai)
@@ -190,7 +217,7 @@ class GhostNotificationService : NotificationListenerService() {
             !ignoredSenders.contains(title.lowercase()) &&
             (subText.isBlank() || !title.equals(subText, ignoreCase = true))
         ) {
-            return cleanSenderName(title)
+            return stripAccountPrefix(cleanSenderName(title), subText, appKey, isGroup)
         }
 
         // 3. Agar title mein account ka naam aaya hai, to text ke "Name: message" se naam nikalein
@@ -198,12 +225,50 @@ class GhostNotificationService : NotificationListenerService() {
         if (prefixSender.isNotBlank() &&
             (subText.isBlank() || !prefixSender.equals(subText, ignoreCase = true))
         ) {
-            return cleanSenderName(prefixSender)
+            return stripAccountPrefix(cleanSenderName(prefixSender), subText, appKey, isGroup)
         }
 
         // 4. Final fallback: agar andar kahin naam na mile to upar wala hi use karein
         val fallback = if (convTitle.isNotBlank()) convTitle else title
-        return cleanSenderName(fallback)
+        return stripAccountPrefix(cleanSenderName(fallback), subText, appKey, isGroup)
+    }
+
+    private fun stripAccountPrefix(
+        name: String,
+        subText: String,
+        appKey: String,
+        isGroup: Boolean
+    ): String {
+        var result = name.trim()
+        if (result.isBlank()) return result
+
+        // Multi-account prefix (subText) agar aage juda ho to hata dein (Instagram, Telegram, Facebook)
+        if (subText.isNotBlank()) {
+            val escapedSub = Regex.escape(subText.trim())
+            val subPrefixRegex = Regex("^${escapedSub}\\s*[:\\-·|]\\s*(.+)$", RegexOption.IGNORE_CASE)
+            val subMatch = subPrefixRegex.find(result)
+            if (subMatch != null) {
+                val cleaned = subMatch.groupValues[1].trim()
+                if (cleaned.isNotBlank() && !ignoredSenders.contains(cleaned.lowercase())) {
+                    result = cleaned
+                }
+            }
+        }
+
+        // "account_handle: sender" format se account prefix hata kar sirf asli sender rakhein
+        if (appKey == "instagram" || !isGroup) {
+            val colonIdx = result.indexOf(": ")
+            if (colonIdx > 0 && colonIdx < result.length - 2) {
+                val left = result.substring(0, colonIdx).trim()
+                val right = result.substring(colonIdx + 2).trim()
+                val isSingleHandle = left.isNotBlank() && !left.any { it.isWhitespace() }
+                if (isSingleHandle && right.isNotBlank() && !ignoredSenders.contains(right.lowercase())) {
+                    result = right
+                }
+            }
+        }
+
+        return result.trim()
     }
 
     @Suppress("DEPRECATION")
