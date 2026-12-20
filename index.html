@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostVault – Download Official APK (v1.0)</title>
+  <meta name="description" content="Download GhostVault v1.0 for Android. Recover deleted and unseen messages from WhatsApp, Instagram, Telegram & Facebook privately on your device." />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #000000;
+      --card: #0E0F12;
+      --card-2: #14161A;
+      --border: rgba(255,255,255,0.08);
+      --green: #00E676;
+      --green-dark: #00C853;
+      --amber: #FBBF24;
+      --text: #FFFFFF;
+      --muted: #9CA3AF;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding: 18px 14px 48px;
+    }
+    .wrap {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .hero {
+      text-align: center;
+      padding: 20px 10px 16px;
+    }
+    .logo {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 14px;
+      border-radius: 22px;
+      background: var(--card);
+      border: 1.5px solid rgba(0,230,118,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 36px rgba(0,230,118,0.22);
+    }
+    .logo svg { width: 36px; height: 36px; color: var(--green); }
+    h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-top: 6px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: #E5E7EB;
+    }
+    .badge.green {
+      color: var(--green);
+      border-color: rgba(0,230,118,0.35);
+      background: rgba(0,230,118,0.08);
+    }
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 18px;
+      padding: 15px 18px;
+      border-radius: 18px;
+      background: linear-gradient(90deg, var(--green-dark), var(--green));
+      color: #031B0E;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15.5px;
+      box-shadow: 0 10px 28px rgba(0,230,118,0.32);
+    }
+    .dl-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 9px;
+      text-align: center;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .card h2 {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .card .desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .detected {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      background: rgba(251,191,36,0.12);
+      border: 1px solid rgba(251,191,36,0.3);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: #D1D5DB;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--green);
+      color: #031B0E;
+      border-color: var(--green);
+    }
+    .step {
+      display: flex;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: var(--card-2);
+      border: 1px solid rgba(255,255,255,0.05);
+      margin-bottom: 9px;
+    }
+    .step:last-child { margin-bottom: 0; }
+    .num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(0,230,118,0.16);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-text {
+      font-size: 12.5px;
+      color: #E5E7EB;
+    }
+    .step-text strong { color: #FFFFFF; }
+    .apps-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-top: 10px;
+    }
+    .app-pill {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #E5E7EB;
+    }
+    .stores {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .store-item {
+      background: var(--card-2);
+      border: 1px dashed rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .store-item strong { display: block; color: #E5E7EB; font-size: 12px; margin-bottom: 2px; }
+    .footer {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer a {
+      color: var(--green);
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <section class="hero">
+      <div class="logo">
+        <svg fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+        </svg>
+      </div>
+      <h1>GhostVault</h1>
+      <p class="subtitle">Recover Deleted &amp; Unseen Messages Privately on Your Phone</p>
+
+      <div class="badges">
+        <span class="badge green">v1.0 • Build 30</span>
+        <span class="badge">4.84 MB APK</span>
+        <span class="badge">No Login Needed</span>
+        <span class="badge">100% On-Device</span>
+      </div>
+
+      <a class="dl-btn" href="https://github.com/soniamit85221156-crypto/GhostVault/releases/download/v1.0-build-30/GhostVault-v1.0.apk">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        Download GhostVault APK
+      </a>
+      <p class="dl-meta">Official GitHub Release • Free for Android</p>
+    </section>
+
+    <section class="card">
+      <h2>Supported Apps</h2>
+      <p class="desc">One notification permission automatically saves deleted &amp; unseen texts from:</p>
+      <div class="apps-row">
+        <div class="app-pill" style="border-color:rgba(37,211,102,0.4);">WhatsApp</div>
+        <div class="app-pill" style="border-color:rgba(221,42,123,0.4);">Instagram</div>
+        <div class="app-pill" style="border-color:rgba(42,171,238,0.4);">Telegram</div>
+        <div class="app-pill" style="border-color:rgba(24,119,242,0.4);">Facebook</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Quick 3-Step Setup Guide</h2>
+      <p class="desc">Select your phone brand below to unlock Android 13+ settings in 15 seconds:</p>
+      <span id="detected-label" class="detected">Auto-detected: Android</span>
+
+      <div class="tabs" id="brand-tabs">
+        <button class="tab" data-brand="xiaomi" onclick="selectBrand('xiaomi')">Xiaomi / Redmi / Poco</button>
+        <button class="tab" data-brand="samsung" onclick="selectBrand('samsung')">Samsung</button>
+        <button class="tab" data-brand="vivo" onclick="selectBrand('vivo')">Vivo / iQOO</button>
+        <button class="tab" data-brand="oppo" onclick="selectBrand('oppo')">Realme / Oppo / OnePlus</button>
+        <button class="tab" data-brand="other" onclick="selectBrand('other')">Other Android</button>
+      </div>
+
+      <div id="steps-box"></div>
+    </section>
+
+    <section class="card">
+      <h2>Official App Stores (Coming Soon)</h2>
+      <p class="desc">We are also submitting GhostVault to official stores for 1-tap install without any restricted-setting step.</p>
+      <div class="stores">
+        <div class="store-item"><strong>Samsung Galaxy Store</strong>Coming Soon</div>
+        <div class="store-item"><strong>Xiaomi GetApps</strong>Coming Soon</div>
+        <div class="store-item"><strong>Indus Appstore</strong>Coming Soon</div>
+        <div class="store-item"><strong>Vivo / Oppo Store</strong>Coming Soon</div>
+      </div>
+    </section>
+
+    <div class="footer">
+      <p>Your chats stay strictly on your device. No account or cloud upload.</p>
+      <p style="margin-top:8px;"><a href="privacy.html">Privacy Policy</a> • <a href="https://github.com/soniamit85221156-crypto/GhostVault/releases">All Releases</a></p>
+    </div>
+
+  </div>
+
+  <script>
+    const GUIDES = {
+      xiaomi: {
+        label: 'Xiaomi / Redmi / Poco',
+        steps: [
+          '<strong>Install &amp; Open GhostVault</strong>, then tap <strong>Allow Notification Access</strong>. If the switch looks locked on Android 13+, come back and tap <strong>Open App Info</strong> inside GhostVault.',
+          'In App Info, scroll to the bottom and turn ON <strong>Allow restricted settings</strong>, then go back and switch ON <strong>GhostVault</strong> in Notification Access.',
+          'On the final screen, set Battery to <strong>No restrictions</strong> and turn ON <strong>Autostart</strong> so message capture never stops.'
+        ]
+      },
+      samsung: {
+        label: 'Samsung',
+        steps: [
+          '<strong>Install &amp; Open GhostVault</strong>, then tap <strong>Allow Notification Access</strong>. If the switch is locked, return to GhostVault and tap <strong>Open App Info</strong>.',
+          'In App Info, tap the top-right <strong>⋮ (3 dots)</strong> → <strong>Allow restricted settings</strong>, then return and switch ON <strong>GhostVault</strong> in Notification Access.',
+          'In App Info → <strong>Battery</strong>, select <strong>Unrestricted</strong> so Samsung never puts GhostVault to sleep.'
+        ]
+      },
+      vivo: {
+        label: 'Vivo / iQOO',
+        steps: [
+          '<strong>Install &amp; Open GhostVault</strong>, then tap <strong>Allow Notification Access</strong>. If the switch is locked, return and tap <strong>Open App Info</strong>.',
+          'In App Info, tap top-right <strong>⋮ (3 dots)</strong> → <strong>Allow restricted settings</strong>, then switch ON <strong>GhostVault</strong> in Notification Access.',
+          'Set Battery to <strong>Unrestricted</strong> and enable <strong>Autostart</strong> so GhostVault keeps working in the background.'
+        ]
+      },
+      oppo: {
+        label: 'Realme / Oppo / OnePlus',
+        steps: [
+          '<strong>Install &amp; Open GhostVault</strong>, then tap <strong>Allow Notification Access</strong>. If the switch is locked, return and tap <strong>Open App Info</strong>.',
+          'In App Info, tap top-right <strong>⋮ (3 dots)</strong> → <strong>Allow restricted settings</strong>, then switch ON <strong>GhostVault</strong> in Notification Access.',
+          'Open <strong>Battery usage</strong> → enable <strong>Allow background activity</strong> and turn ON <strong>Auto-launch</strong>.'
+        ]
+      },
+      other: {
+        label: 'Android',
+        steps: [
+          '<strong>Install &amp; Open GhostVault</strong>, then tap <strong>Allow Notification Access</strong>. If the switch is locked, return and tap <strong>Open App Info</strong>.',
+          'In App Info, tap top-right <strong>⋮ (3 dots)</strong> → <strong>Allow restricted settings</strong>, then switch ON <strong>GhostVault</strong> in Notification Access.',
+          'Open <strong>Battery</strong> settings and choose <strong>Unrestricted</strong> so background capture stays active.'
+        ]
+      }
+    };
+
+    function detectBrand() {
+      const ua = (navigator.userAgent || '').toLowerCase();
+      if (/xiaomi|redmi|poco|miui|hyperos/.test(ua)) return 'xiaomi';
+      if (/samsung|sm-/.test(ua)) return 'samsung';
+      if (/vivo|iqoo/.test(ua)) return 'vivo';
+      if (/oppo|realme|oneplus|cph|rmx/.test(ua)) return 'oppo';
+      return 'other';
+    }
+
+    function selectBrand(key, isAuto) {
+      const g = GUIDES[key] || GUIDES.other;
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-brand') === key);
+      });
+      const labelEl = document.getElementById('detected-label');
+      labelEl.textContent = (isAuto ? 'Auto-detected: ' : 'Selected: ') + g.label;
+      document.getElementById('steps-box').innerHTML = g.steps.map((s, i) => `
+        <div class="step">
+          <div class="num">${i + 1}</div>
+          <div class="step-text">${s}</div>
+        </div>
+      `).join('');
+    }
+
+    selectBrand(detectBrand(), true);
+  </script>
+</body>
+</html>
