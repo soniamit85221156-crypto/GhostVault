@@ -1,3 +1,4 @@
+// GhostVault v1.0 - Smart Setup & Brand Detection Build
 package com.ghostvault.app
 
 import android.annotation.SuppressLint
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.webkit.JavascriptInterface
@@ -164,8 +166,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         val enabled = isNotificationAccessGranted()
+        val batteryOk = isBatteryOptimizationIgnored()
         webView.evaluateJavascript(
             "if(window.onPermissionStatus) window.onPermissionStatus($enabled);",
+            null
+        )
+        webView.evaluateJavascript(
+            "if(window.onBatteryStatus) window.onBatteryStatus($batteryOk);",
             null
         )
         // Background mein aaye naye messages turant refresh karein
@@ -204,6 +211,46 @@ class MainActivity : AppCompatActivity() {
         return NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
     }
 
+    private fun isBatteryOptimizationIgnored(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+                pm?.isIgnoringBatteryOptimizations(packageName) == true
+            } catch (_: Exception) {
+                false
+            }
+        } else {
+            true
+        }
+    }
+
+    private fun getDeviceInfoJson(): String {
+        val mfg = (Build.MANUFACTURER ?: "").lowercase()
+        val br = (Build.BRAND ?: "").lowercase()
+        val combined = "$mfg $br"
+        val brandKey = when {
+            combined.contains("xiaomi") || combined.contains("redmi") || combined.contains("poco") -> "xiaomi"
+            combined.contains("samsung") -> "samsung"
+            combined.contains("vivo") || combined.contains("iqoo") -> "vivo"
+            combined.contains("oppo") || combined.contains("realme") || combined.contains("oneplus") -> "oppo"
+            else -> "other"
+        }
+        val brandLabel = when (brandKey) {
+            "xiaomi" -> "Xiaomi / Redmi / Poco"
+            "samsung" -> "Samsung"
+            "vivo" -> "Vivo / iQOO"
+            "oppo" -> "Realme / Oppo / OnePlus"
+            else -> "Android"
+        }
+        return JSONObject().apply {
+            put("brandKey", brandKey)
+            put("brandLabel", brandLabel)
+            put("sdkInt", Build.VERSION.SDK_INT)
+            put("isAndroid13Plus", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            put("batteryUnrestricted", isBatteryOptimizationIgnored())
+        }.toString()
+    }
+
     private fun triggerServiceRebind() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             try {
@@ -222,6 +269,23 @@ class MainActivity : AppCompatActivity() {
             )
             startActivity(intent)
         } catch (_: Exception) {}
+    }
+
+    private fun openAutostartSettings() {
+        val intents = listOf(
+            Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+            Intent().setComponent(ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity")),
+            Intent().setComponent(ComponentName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity")),
+            Intent().setComponent(ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")),
+            Intent().setComponent(ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"))
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) {}
+        }
+        openAppBatterySettings()
     }
 
     private fun showServiceRecoveryDialog() {
@@ -306,6 +370,12 @@ class MainActivity : AppCompatActivity() {
         fun isListenerConnected(): Boolean = GhostNotificationService.isConnected
 
         @JavascriptInterface
+        fun isBatteryUnrestricted(): Boolean = isBatteryOptimizationIgnored()
+
+        @JavascriptInterface
+        fun getDeviceInfo(): String = getDeviceInfoJson()
+
+        @JavascriptInterface
         fun forceRebindListener() {
             runOnUiThread { triggerServiceRebind() }
         }
@@ -317,6 +387,16 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 } catch (_: Exception) {}
             }
+        }
+
+        @JavascriptInterface
+        fun openAppInfoSettings() {
+            runOnUiThread { openAppBatterySettings() }
+        }
+
+        @JavascriptInterface
+        fun openAutostart() {
+            runOnUiThread { openAutostartSettings() }
         }
 
         @JavascriptInterface
