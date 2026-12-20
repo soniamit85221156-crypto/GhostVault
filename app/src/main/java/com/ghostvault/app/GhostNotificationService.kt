@@ -232,6 +232,4 @@ class GhostNotificationService : NotificationListenerService() {
         sendBroadcast(broadcast)
     }
 }
-```[span_4](start_span)[span_4](end_span)
 
-Bas itna karke bata dijiye—aur saath mein ye bhi check kar lena ki **`MainActivity.kt`** aur **`ChatDbHelper.kt`** dono ke aage *Last commit date* mein **"minutes ago"** dikh raha hai ya nahi (agar unmein bhi koi upload nahi hui hogi toh main unka bhi seedha copy-paste code de dunga)[span_5](start_span)[span_5](end_span).
