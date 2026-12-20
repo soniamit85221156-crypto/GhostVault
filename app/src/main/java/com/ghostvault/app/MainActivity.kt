@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val rebindCheckRunnable = Runnable {
+    private val rebindCheckRunnable: Runnable = Runnable {
         if (isFinishing || isDestroyed) return@Runnable
         if (!isNotificationAccessGranted() || GhostNotificationService.isConnected) {
             rebindAttempts = 0
