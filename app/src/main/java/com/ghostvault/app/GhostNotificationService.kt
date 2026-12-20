@@ -1,6 +1,7 @@
 package com.ghostvault.app
 
 import android.app.Notification
+import android.app.Person
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -90,7 +91,7 @@ class GhostNotificationService : NotificationListenerService() {
             if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
             val extras = notification.extras ?: return
-            val sender = extractSender(extras)
+            val sender = extractSender(appKey, extras)
             val text = extractMessageText(extras)
 
             if (sender.isBlank() || text.isBlank()) return
@@ -146,18 +147,102 @@ class GhostNotificationService : NotificationListenerService() {
             if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
             val extras = notification.extras ?: return
-            val sender = extractSender(extras)
+            val sender = extractSender(appKey, extras)
             if (sender.isBlank() || ignoredSenders.contains(sender.lowercase())) return
 
             recordDeletedMessage(appKey, sender, System.currentTimeMillis())
         } catch (_: Exception) {}
     }
 
-    private fun extractSender(extras: Bundle): String {
+    private fun extractSender(appKey: String, extras: Bundle): String {
         val convTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim().orEmpty()
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        val chosen = if (convTitle.isNotBlank()) convTitle else title
-        return chosen
+
+        // WhatsApp ka purana stable logic bilkul same rahega
+        if (appKey == "whatsapp") {
+            val chosen = if (convTitle.isNotBlank()) convTitle else title
+            return cleanSenderName(chosen)
+        }
+
+        // Instagram, Facebook, Telegram ke liye asli sender nikalne ka smart logic
+        val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim().orEmpty()
+        val isGroup = extras.getBoolean("android.isGroupConversation", false)
+
+        // Facebook aur Telegram group chats mein group ka naam safe rakhein
+        if (isGroup && appKey != "instagram" && convTitle.isNotBlank() &&
+            !ignoredSenders.contains(convTitle.lowercase()) &&
+            (subText.isBlank() || !convTitle.equals(subText, ignoreCase = true))
+        ) {
+            return cleanSenderName(convTitle)
+        }
+
+        // 1. Pehle MessagingStyle (EXTRA_MESSAGES) ke andar se asli bhejne wale ka naam nikalein
+        val msgSender = extractSenderFromMessagingStyle(extras)
+        if (msgSender.isNotBlank() &&
+            !ignoredSenders.contains(msgSender.lowercase()) &&
+            (subText.isBlank() || !msgSender.equals(subText, ignoreCase = true))
+        ) {
+            return cleanSenderName(msgSender)
+        }
+
+        // 2. Agar title mein asli naam hai (aur wo khud ka account ya app name nahi hai)
+        if (title.isNotBlank() &&
+            !ignoredSenders.contains(title.lowercase()) &&
+            (subText.isBlank() || !title.equals(subText, ignoreCase = true))
+        ) {
+            return cleanSenderName(title)
+        }
+
+        // 3. Agar title mein account ka naam aaya hai, to text ke "Name: message" se naam nikalein
+        val prefixSender = extractSenderPrefixFromText(extras)
+        if (prefixSender.isNotBlank() &&
+            (subText.isBlank() || !prefixSender.equals(subText, ignoreCase = true))
+        ) {
+            return cleanSenderName(prefixSender)
+        }
+
+        // 4. Final fallback: agar andar kahin naam na mile to upar wala hi use karein
+        val fallback = if (convTitle.isNotBlank()) convTitle else title
+        return cleanSenderName(fallback)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractSenderFromMessagingStyle(extras: Bundle): String {
+        val parcels = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return ""
+        for (i in parcels.indices.reversed()) {
+            val bundle = parcels[i] as? Bundle ?: continue
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    val person = bundle.getParcelable<Person>("sender_person")
+                    val personName = person?.name?.toString()?.trim().orEmpty()
+                    if (personName.isNotBlank()) return personName
+                } catch (_: Exception) {}
+            }
+            val legacySender = bundle.getCharSequence("sender")?.toString()?.trim().orEmpty()
+            if (legacySender.isNotBlank()) return legacySender
+        }
+        return ""
+    }
+
+    private fun extractSenderPrefixFromText(extras: Bundle): String {
+        val rawText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        val idx = rawText.indexOf(": ")
+        if (idx in 2..35) {
+            val candidate = rawText.substring(0, idx).trim()
+            val lower = candidate.lowercase()
+            if (candidate.isNotBlank() &&
+                !lower.contains("http") &&
+                !ignoredSenders.contains(lower) &&
+                candidate.any { it.isLetter() }
+            ) {
+                return candidate
+            }
+        }
+        return ""
+    }
+
+    private fun cleanSenderName(raw: String): String {
+        return raw
             .replace(Regex("\\s*\\(\\d+\\s+messages?\\)$", RegexOption.IGNORE_CASE), "")
             .replace(Regex("\\s*\\(\\d+\\s+unread.*\\)$", RegexOption.IGNORE_CASE), "")
             .trim()
@@ -232,4 +317,3 @@ class GhostNotificationService : NotificationListenerService() {
         sendBroadcast(broadcast)
     }
 }
-
