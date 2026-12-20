@@ -2,19 +2,25 @@ package com.ghostvault.app
 
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
-import android.webkit.WebSettings
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
@@ -27,14 +33,56 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adBrain: SmartAdBrain
     private lateinit var adManager: UnityAdManager
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var recoveryDialog: AlertDialog? = null
+    private var userDismissedRecovery = false
+    private var rebindAttempts = 0
+
     private val messageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            runOnUiThread {
-                webView.evaluateJavascript(
-                    "if(window.onNewGhostMessage) window.onNewGhostMessage();",
-                    null
-                )
+            when (intent?.action) {
+                "com.ghostvault.NEW_MESSAGE" -> {
+                    runOnUiThread {
+                        webView.evaluateJavascript(
+                            "if(window.onNewGhostMessage) window.onNewGhostMessage();",
+                            null
+                        )
+                    }
+                }
+                "com.ghostvault.LISTENER_STATE" -> {
+                    val connected = intent.getBooleanExtra("connected", false)
+                    if (connected) {
+                        runOnUiThread {
+                            rebindAttempts = 0
+                            userDismissedRecovery = false
+                            if (recoveryDialog?.isShowing == true) {
+                                recoveryDialog?.dismiss()
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "GhostVault capture reconnected",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    private val rebindCheckRunnable = Runnable {
+        if (isFinishing || isDestroyed) return@Runnable
+        if (!isNotificationAccessGranted() || GhostNotificationService.isConnected) {
+            rebindAttempts = 0
+            return@Runnable
+        }
+
+        if (rebindAttempts < 2) {
+            rebindAttempts++
+            triggerServiceRebind()
+            mainHandler.postDelayed(rebindCheckRunnable, 2500L)
+        } else if (!userDismissedRecovery && recoveryDialog?.isShowing != true) {
+            showServiceRecoveryDialog()
         }
     }
 
@@ -59,7 +107,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webChromeClient = WebChromeClient()
-                webView.webViewClient = object : WebViewClient() {
+        webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
                 view: WebView?,
                 request: WebResourceRequest?
@@ -75,10 +123,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 return false
             }
-                }
-            
-        webView.addJavascriptInterface(GhostBridge(), "AndroidBridge")
+        }
 
+        webView.addJavascriptInterface(GhostBridge(), "AndroidBridge")
         webView.loadUrl("file:///android_asset/index.html")
 
         networkGuard.startMonitoring { isOnline ->
@@ -104,33 +151,101 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        val filter = IntentFilter("com.ghostvault.NEW_MESSAGE")
+        val filter = IntentFilter().apply {
+            addAction("com.ghostvault.NEW_MESSAGE")
+            addAction("com.ghostvault.LISTENER_STATE")
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(messageReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(messageReceiver, filter)
         }
+
         val enabled = isNotificationAccessGranted()
         webView.evaluateJavascript(
             "if(window.onPermissionStatus) window.onPermissionStatus($enabled);",
             null
         )
+        // Background mein aaye naye messages turant refresh karein
+        webView.evaluateJavascript(
+            "if(window.onNewGhostMessage) window.onNewGhostMessage();",
+            null
+        )
+
+        // Auto-heal: agar permission ON hai lekin service disconnected hai to khud reconnect karein
+        if (enabled && !GhostNotificationService.isConnected) {
+            rebindAttempts = 0
+            triggerServiceRebind()
+            mainHandler.removeCallbacks(rebindCheckRunnable)
+            mainHandler.postDelayed(rebindCheckRunnable, 2500L)
+        } else if (GhostNotificationService.isConnected) {
+            recoveryDialog?.dismiss()
+        }
     }
 
     override fun onPause() {
         super.onPause()
+        mainHandler.removeCallbacks(rebindCheckRunnable)
         try {
             unregisterReceiver(messageReceiver)
         } catch (_: Exception) {}
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(rebindCheckRunnable)
+        recoveryDialog?.dismiss()
         networkGuard.stopMonitoring()
         super.onDestroy()
     }
 
     private fun isNotificationAccessGranted(): Boolean {
         return NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+    }
+
+    private fun triggerServiceRebind() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                NotificationListenerService.requestRebind(
+                    ComponentName(this, GhostNotificationService::class.java)
+                )
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun openAppBatterySettings() {
+        try {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null)
+            )
+            startActivity(intent)
+        } catch (_: Exception) {}
+    }
+
+    private fun showServiceRecoveryDialog() {
+        recoveryDialog = AlertDialog.Builder(this)
+            .setTitle("Reconnect Message Capture")
+            .setMessage(
+                "Android paused GhostVault's background service (common after an app update or battery saving).\n\n" +
+                    "1. Tap 'Fix Notification' and switch GhostVault OFF then ON.\n" +
+                    "2. Tap 'Battery / Autostart' and set Battery to No restrictions."
+            )
+            .setCancelable(true)
+            .setPositiveButton("Fix Notification") { _, _ ->
+                userDismissedRecovery = false
+                try {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                } catch (_: Exception) {}
+            }
+            .setNeutralButton("Battery / Autostart") { _, _ ->
+                userDismissedRecovery = false
+                openAppBatterySettings()
+            }
+            .setNegativeButton("Later") { dialog, _ ->
+                userDismissedRecovery = true
+                dialog.dismiss()
+            }
+            .show()
     }
 
     inner class GhostBridge {
@@ -169,7 +284,29 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun openWhatsAppChatWithMessage(phone: String, message: String) {
+            val clean = phone.replace(Regex("[^0-9]"), "")
+            if (clean.isEmpty()) return
+            db.addRecentNumber(clean)
+            runOnUiThread {
+                try {
+                    val encoded = Uri.encode(message)
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$clean?text=$encoded"))
+                    startActivity(intent)
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
         fun isNotificationAccessEnabled(): Boolean = isNotificationAccessGranted()
+
+        @JavascriptInterface
+        fun isListenerConnected(): Boolean = GhostNotificationService.isConnected
+
+        @JavascriptInterface
+        fun forceRebindListener() {
+            runOnUiThread { triggerServiceRebind() }
+        }
 
         @JavascriptInterface
         fun openNotificationSettings() {
